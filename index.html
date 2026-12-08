@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mise & Temp" />
+  <meta name="theme-color" content="#0A0A0C" />
+  <title>Mise &amp; Temp</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #0A0A0C; --surface: #131419; --surface-2: #1B1D24;
+      --border: #262933; --border-hi: #3B4050; --text: #F4F5F7; --muted: #8E95A5;
+      --accent: #E85D4A; --accent-soft: rgba(232, 93, 74, 0.14);
+      --ok: #2EC486; --ok-soft: rgba(46, 196, 134, 0.14);
+      --warn: #F0A830; --warn-soft: rgba(240, 168, 48, 0.14);
+      --info: #4DA3FF; --info-soft: rgba(77, 163, 255, 0.14);
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      --mono: "SF Mono", ui-monospace, Menlo, monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.45; overscroll-behavior-y: none; }
+    .topbar { position: sticky; top: 0; z-index: 40; background: rgba(10, 10, 12, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); padding: calc(var(--safe-top) + 10px) 14px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand img { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border-hi); flex-shrink: 0; }
+    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .pill-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 600; padding: 7px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; min-height: 34px; }
+    .pill-btn:active { opacity: 0.75; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot-ok { background: var(--ok); } .dot-warn { background: var(--warn); } .dot-off { background: var(--muted); }
+    .context-strip { background: var(--surface); border-bottom: 1px solid var(--border); padding: 8px 14px; font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; overflow-x: auto; white-space: nowrap; }
+    .context-strip strong { color: var(--text); font-weight: 600; }
+    main { max-width: 560px; margin: 0 auto; padding: 14px 14px calc(86px + var(--safe-bottom)); }
+    .stage { display: none; } .stage.active { display: block; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+    .section-label { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; }
+    .row { display: flex; gap: 8px; align-items: center; } .row-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .h-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .h-scroll::-webkit-scrollbar { display: none; }
+    .chip { background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); padding: 9px 13px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+    .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px; }
+    .seg-btn { background: transparent; border: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 9px 8px; border-radius: 7px; cursor: pointer; min-height: 38px; }
+    .seg-btn.active { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hi); }
+    input[type="text"], input[type="number"], input[type="password"], select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 9px; padding: 10px 12px; font-size: 16px; font-family: var(--font); outline: none; min-height: 44px; }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-hi); }
+    label.field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+    .btn { width: 100%; border: none; border-radius: 10px; padding: 13px 16px; font-size: 14px; font-weight: 700; cursor: pointer; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-primary { background: var(--accent); color: #fff; } .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hi); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); } .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-sm { padding: 8px 12px; min-height: 38px; font-size: 12px; width: auto; }
+    .toggle-pill { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 40px; }
+    .toggle-pill.active { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .metric-label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .metric-val { font-family: var(--mono); font-size: 19px; font-weight: 700; margin-top: 3px; }
+    .metric-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .banner { border-radius: 10px; padding: 11px 12px; font-size: 13px; margin-bottom: 12px; border: 1px solid; }
+    .banner-ble { background: var(--warn-soft); border-color: rgba(240, 168, 48, 0.4); color: #FAD07A; }
+    .banner-wifi { background: var(--info-soft); border-color: rgba(77, 163, 255, 0.4); color: #9CCBFF; }
+    .banner-alert { background: var(--accent-soft); border-color: var(--accent); color: #FFB3A8; font-weight: 600; }
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .photo-thumb { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-del { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(0,0,0,0.75); color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .step-item { border-left: 2px solid var(--border-hi); padding: 4px 0 12px 12px; position: relative; }
+    .step-item:last-child { padding-bottom: 0; }
+    .step-title { font-weight: 700; font-size: 14px; margin-bottom: 3px; }
+    .step-body { font-size: 13px; color: #CFD4DF; }
+    .timer-btn { margin-top: 7px; background: var(--surface-2); border: 1px solid var(--border-hi); color: var(--text); font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 7px 11px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .timer-btn.running { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .timer-btn.done { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+    .stepper-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .step-key { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 4px; font-family: var(--mono); font-size: 13px; font-weight: 700; cursor: pointer; min-height: 42px; }
+    .step-key:active { background: var(--border-hi); }
+    .chart-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+    .log-list { max-height: 180px; overflow-y: auto; margin-top: 8px; }
+    .log-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(13, 14, 18, 0.95); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--border); padding: 6px 8px calc(6px + var(--safe-bottom)); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .nav-btn { background: transparent; border: none; color: var(--muted); padding: 7px 4px; border-radius: 9px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; }
+    .nav-btn .num { font-family: var(--mono); font-size: 11px; font-weight: 700; } .nav-btn .lbl { font-size: 11px; font-weight: 600; }
+    .nav-btn.active { background: var(--surface-2); color: var(--text); } .nav-btn.active .num { color: var(--accent); }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.72); display: none; align-items: flex-end; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet { width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: var(--surface); border-top: 1px solid var(--border-hi); border-radius: 18px 18px 0 0; padding: 16px 16px calc(22px + var(--safe-bottom)); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-title { font-size: 16px; font-weight: 700; }
+    .close-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); width: 34px; height: 34px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+    .muted-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .divider { height: 1px; background: var(--border); margin: 12px 0; }
+    .toast { position: fixed; top: calc(var(--safe-top) + 60px); left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 80; display: none; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="./icon-192.png" alt="Mise &amp; Temp" />
+    <span class="brand-title">Mise &amp; Temp</span>
+  </div>
+  <div class="top-actions">
+    <span id="netBadge" class="pill-btn" style="cursor:default;">
+      <span id="netDot" class="dot dot-ok"></span>
+      <span id="netText">ONLINE</span>
+    </span>
+    <button class="pill-btn" onclick="openSavedModal()">Saved (<span id="savedCount">0</span>)</button>
+    <button class="pill-btn" onclick="openApiModal()">
+      <span id="apiDot" class="dot dot-warn"></span>
+      API
+    </button>
+  </div>
+</header>
+
+<div class="context-strip" id="contextStrip"></div>
+
+<main>
+  <section id="stage-1" class="stage active">
+    <div class="card">
+      <div class="section-label"><span>01 / Protein</span></div>
+      <div class="h-scroll" id="proteinTabs"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">
+        <span>Cut Selection</span>
+        <button class="pill-btn" style="padding:4px 9px;min-height:28px;font-size:11px;" onclick="openAddCutModal()">+ AI Add Cut</button>
+      </div>
+      <div class="row-wrap" id="cutChips"></div>
+      <div id="cutNote" class="muted-note"></div>
+    </div>
+
+    <div class="card" id="gradeCard" style="display:none;">
+      <div class="section-label"><span>USDA Grade</span></div>
+      <div class="segmented" id="gradeSeg">
+        <button class="seg-btn" data-grade="Prime" onclick="setGrade('Prime')">USDA Prime</button>
+        <button class="seg-btn active" data-grade="Choice" onclick="setGrade('Choice')">USDA Choice</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label"><span>Sourcing &amp; Geometry</span></div>
+      <div class="row-wrap" style="margin-bottom:12px;" id="sourcingToggles"></div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label class="field-label">Weight</label>
+          <div class="row">
+            <input type="number" id="weightInput" inputmode="decimal" step="0.5" min="1" value="16" onchange="updateSpecs()" />
+            <select id="weightUnit" style="width:74px;flex-shrink:0;" onchange="updateSpecs()">
+              <option value="oz">oz</option><option value="lb">lb</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">Thickness (in)</label>
+          <input type="number" id="thicknessInput" inputmode="decimal" step="0.25" min="0.25" max="10" value="1.5" onchange="updateSpecs()" />
+        </div>
+      </div>
+      <div>
+        <label class="field-label">Target Doneness</label>
+        <select id="donenessSelect" onchange="updateSpecs()"></select>
+      </div>
+    </div>
+
+    <div class="card" id="burgerStudio" style="display:none;">
+      <div class="section-label"><span>Burger &amp; Ground Studio</span></div>
+      <div class="h-scroll" id="burgerPresets" style="margin-bottom:10px;"></div>
+      <label class="field-label">Vegetable, Dairy &amp; Herb Add-Ins</label>
+      <div class="row-wrap" id="burgerAddins" style="margin-bottom:10px;"></div>
+      <div id="burgerScaling" class="metric" style="font-size:12px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-label"><span>Photos for AI Evaluation (Optional, Max 3)</span></div>
+      <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="handlePhotos(event)" />
+      <button class="btn btn-secondary" onclick="document.getElementById('photoInput').click()">Add Photo from Camera / Library</button>
+      <div id="photoGrid" class="photo-grid"></div>
+      <div class="muted-note">Used by Gemini Vision to evaluate marbling, taper, and actual thickness.</div>
+    </div>
+
+    <button class="btn btn-primary" onclick="goStage(2)">Next: Brine &amp; Season &rarr;</button>
+  </section>
+
+  <section id="stage-2" class="stage">
+    <div class="card">
+      <div class="section-label"><span>02 / Preparation Method</span></div>
+      <div class="segmented" id="brineSeg">
+        <button class="seg-btn active" data-brine="dry" onclick="setBrine('dry')">Dry Brine</button>
+        <button class="seg-btn" data-brine="wet" onclick="setBrine('wet')">Wet Brine</button>
+        <button class="seg-btn" data-brine="marinade" onclick="setBrine('marinade')">Marinade</button>
+        <button class="seg-btn" data-brine="immediate" onclick="setBrine('immediate')">Immediate</button>
+      </div>
+      <div id="drySaltControl" style="margin-top:12px;">
+        <label class="field-label">Equilibrium Salt Concentration: <strong id="saltPctLabel">1.25%</strong></label>
+        <input type="range" id="saltPctRange" min="0.75" max="1.75" step="0.05" value="1.25" style="width:100%;" oninput="updateBrineMath()" />
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-label"><span>Exact Measurements (Offline Math)</span></div>
+      <div class="grid-2" id="brineMetrics"></div>
+      <div class="divider"></div>
+      <div id="brineGuidance" style="font-size:13px;color:#CFD4DF;"></div>
+    </div>
+    <div class="card">
+      <div class="section-label"><span>Crust &amp; Surface Enhancers</span></div>
+      <div class="row-wrap" id="enhancerToggles"></div>
+    </div>
+    <button class="btn btn-primary" onclick="goStage(3)">Next: Method &amp; Plan &rarr;</button>
+  </section>
+
+  <section id="stage-3" class="stage">
+    <div id="connBanner" class="banner banner-ble"></div>
+    <div class="card">
+      <div class="section-label"><span>03 / Cooking Appliance</span></div>
+      <div class="grid-2" id="applianceGrid" style="margin-bottom:10px;"></div>
+      <div id="applianceSubControl"></div>
+      <div class="divider"></div>
+      <div class="section-label"><span>Temperature Monitoring</span></div>
+      <div class="segmented" id="probeModeSeg">
+        <button class="seg-btn active" data-probe="probe" onclick="setProbeMode(true)">CHEF iQ Probe</button>
+        <button class="seg-btn" data-probe="noprobe" onclick="setProbeMode(false)">No-Probe Mode</button>
+      </div>
+    </div>
+
+    <div class="card" id="handoffCard">
+      <div class="section-label">
+        <span>CHEF iQ App Handoff</span>
+        <button class="pill-btn" style="padding:4px 10px;min-height:28px;font-size:11px;" onclick="copyPullTemp()">Copy Pull Temp</button>
+      </div>
+      <div class="grid-3" id="handoffMetrics"></div>
+      <div id="handoffNote" class="muted-note" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="row" style="margin-bottom:12px;">
+      <button id="genAiBtn" class="btn btn-primary" onclick="generateAiPlan()">Generate AI Chef Plan</button>
+      <button class="btn btn-secondary btn-sm" style="min-height:48px;white-space:nowrap;" onclick="generateOfflinePlan()">Offline Plan</button>
+    </div>
+
+    <div id="aiErrorBox" class="banner banner-alert" style="display:none;font-weight:500;font-size:12px;word-break:break-word;"></div>
+
+    <div class="card" id="planCard" style="display:none;">
+      <div class="section-label">
+        <span id="planSourceLabel">Execution Plan</span>
+        <button class="pill-btn" style="padding:4px 10px;min-height:28px;font-size:11px;" onclick="openSaveModal()">Save Recipe</button>
+      </div>
+      <div id="planSummary" style="font-size:13px;color:#CFD4DF;margin-bottom:12px;"></div>
+      <div id="planSteps"></div>
+    </div>
+
+    <button class="btn btn-secondary" onclick="goStage(4)">Open Live Cook Tracker &rarr;</button>
+  </section>
+
+  <section id="stage-4" class="stage">
+    <div id="liveConnBanner" class="banner banner-ble"></div>
+    <div id="pullAlertBanner" class="banner banner-alert" style="display:none;"></div>
+
+    <div class="card">
+      <div class="section-label">
+        <span>04 / Live Checkpoint Logger</span>
+        <button id="wakeBtn" class="pill-btn" style="padding:4px 10px;min-height:28px;font-size:11px;" onclick="toggleWakeLock()">Screen Awake: OFF</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label class="field-label">Internal Temp (&deg;F)</label>
+          <input type="number" id="liveInternal" inputmode="decimal" placeholder="e.g. 92" />
+          <div class="stepper-row">
+            <button class="step-key" onclick="bumpTemp('liveInternal',-5)">-5</button>
+            <button class="step-key" onclick="bumpTemp('liveInternal',-1)">-1</button>
+            <button class="step-key" onclick="bumpTemp('liveInternal',1)">+1</button>
+            <button class="step-key" onclick="bumpTemp('liveInternal',5)">+5</button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">Ambient Temp (&deg;F)</label>
+          <input type="number" id="liveAmbient" inputmode="decimal" placeholder="e.g. 425" />
+          <div class="stepper-row">
+            <button class="step-key" onclick="bumpTemp('liveAmbient',-25)">-25</button>
+            <button class="step-key" onclick="bumpTemp('liveAmbient',-5)">-5</button>
+            <button class="step-key" onclick="bumpTemp('liveAmbient',5)">+5</button>
+            <button class="step-key" onclick="bumpTemp('liveAmbient',25)">+25</button>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="logCheckpoint()">+ Log Checkpoint</button>
+        <button class="btn btn-ghost btn-sm" style="min-height:48px;" onclick="clearCookLog()">Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label"><span>Thermal Physics (Offline)</span></div>
+      <div class="grid-3" id="liveMetrics" style="margin-bottom:10px;"></div>
+      <div class="chart-wrap">
+        <svg id="cookChart" viewBox="0 0 340 150" width="100%" height="150"></svg>
+      </div>
+      <div id="logList" class="log-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-label"><span>Real-Time AI Dynamics</span></div>
+      <button id="evalDynamicsBtn" class="btn btn-secondary" onclick="evaluateLiveDynamics()">Evaluate Live Dynamics (AI)</button>
+      <div id="dynamicsOutput" style="margin-top:10px;font-size:13px;color:#CFD4DF;word-break:break-word;"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-stage="1" onclick="goStage(1)"><span class="num">01</span><span class="lbl">Specs</span></button>
+  <button class="nav-btn" data-stage="2" onclick="goStage(2)"><span class="num">02</span><span class="lbl">Brine</span></button>
+  <button class="nav-btn" data-stage="3" onclick="goStage(3)"><span class="num">03</span><span class="lbl">Method</span></button>
+  <button class="nav-btn" data-stage="4" onclick="goStage(4)"><span class="num">04</span><span class="lbl">Live</span></button>
+</nav>
+
+<!-- API SETTINGS MODAL -->
+<div id="apiModal" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <span class="modal-title">Gemini API Settings (iPhone Local)</span>
+      <button class="close-btn" onclick="closeModal('apiModal')">&times;</button>
+    </div>
+    <label class="field-label">Google AI Studio API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off" />
+    <div class="muted-note" style="margin-bottom:12px;">Stored strictly in this iPhone's localStorage. Key must be restricted to Generative Language API in Google Cloud Console.</div>
+
+    <div class="section-label" style="margin-bottom:5px;">
+      <span>Gemini Model</span>
+      <button class="pill-btn" style="padding:3px 9px;min-height:26px;font-size:11px;" onclick="fetchAvailableModels()">Sync Models from Key</button>
+    </div>
+    <select id="modelSelect" style="margin-bottom:10px;">
+      <option value="gemini-4-hydrogen">gemini-4-hydrogen (Default — Fast Multimodal)</option>
+      <option value="gemini-4-neon">gemini-4-neon (Frontier / Fast)</option>
+      <option value="gemini-4-carbon">gemini-4-carbon (Deep Reasoning)</option>
+      <option value="gemini-2.5-flash">gemini-2.5-flash (Stable Fallback)</option>
+    </select>
+
+    <label class="field-label">Custom Model ID Override (Optional)</label>
+    <input type="text" id="customModelInput" placeholder="Leave blank to use dropdown above" style="margin-bottom:12px;" />
+
+    <div class="row">
+      <button class="btn btn-primary" onclick="saveApiSettings(true)">Save &amp; Test Key</button>
+      <button class="btn btn-ghost btn-sm" style="min-height:48px;" onclick="clearApiKey()">Clear</button>
+    </div>
+    <div id="apiTestStatus" class="muted-note" style="margin-top:10px;word-break:break-word;"></div>
+  </div>
+</div>
+
+<!-- AI ADD CUT MODAL -->
+<div id="addCutModal" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <span class="modal-title">AI Add Cut (<span id="addCutProteinLabel"></span>)</span>
+      <button class="close-btn" onclick="closeModal('addCutModal')">&times;</button>
+    </div>
+    <label class="field-label">Cut Name or Description</label>
+    <input type="text" id="newCutInput" placeholder="e.g. Picanha, Tri-Tip, Duck Breast" style="margin-bottom:12px;" />
+    <button id="addCutBtn" class="btn btn-primary" onclick="runAiAddCut()">Generate &amp; Add Cut</button>
+    <div id="addCutStatus" class="muted-note" style="margin-top:8px;word-break:break-word;"></div>
+  </div>
+</div>
+
+<!-- SAVE RECIPE MODAL -->
+<div id="saveModal" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <span class="modal-title">Save Recipe</span>
+      <button class="close-btn" onclick="closeModal('saveModal')">&times;</button>
+    </div>
+    <label class="field-label">Recipe Title</label>
+    <input type="text" id="saveTitleInput" style="margin-bottom:10px;" />
+    <label class="field-label">Chef Notes (Optional)</label>
+    <textarea id="saveNotesInput" rows="3" placeholder="e.g. Pulled 2°F early on grill, great crust" style="margin-bottom:12px;"></textarea>
+    <button class="btn btn-primary" onclick="confirmSaveRecipe()">Save to iPhone Library</button>
+  </div>
+</div>
+
+<!-- SAVED RECIPES MODAL -->
+<div id="savedModal" class="modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <span class="modal-title">Saved Recipes</span>
+      <button class="close-btn" onclick="closeModal('savedModal')">&times;</button>
+    </div>
+    <div class="row" style="margin-bottom:10px;">
+      <select id="savedFilter" onchange="renderSavedList()">
+        <option value="ALL">All Proteins</option>
+        <option value="Beef">Beef</option><option value="Fish">Fish</option><option value="Chicken">Chicken</option>
+        <option value="Pork">Pork</option><option value="Lamb">Lamb</option><option value="Turkey">Turkey</option><option value="Bison">Bison</option>
+      </select>
+      <button class="btn btn-secondary btn-sm" onclick="exportRecipesJson()">Export</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importJsonInput').click()">Import</button>
+      <input type="file" id="importJsonInput" accept="application/json" style="display:none;" onchange="importRecipesJson(event)" />
+    </div>
+    <div id="savedList"></div>
+  </div>
+</div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+const DEFAULT_CUTS = {
+  Beef: [
+    { name: 'Ribeye', oz: 16, thick: 1.5, note: 'High marbling; renders best with reverse sear or two-zone grill finish.' },
+    { name: 'Sirloin', oz: 12, thick: 1.25, note: 'Leaner top sirloin; benefits from 12-24h dry brine and strict carryover control. Note: check if blade-tenderized.' },
+    { name: 'Prime Rib', oz: 96, thick: 4.5, note: 'Standing rib roast; low-and-slow 225-250°F roast, rest 30-45 min, then 500°F crust blast.' },
+    { name: 'NY Strip', oz: 14, thick: 1.5, note: 'Balanced fat cap; sear fat edge vertically 60-90s before flat searing.' },
+    { name: 'Filet Mignon', oz: 8, thick: 2.0, note: 'Very lean tenderloin; pair with compound butter baste and pull early.' },
+    { name: 'Flank / Skirt', oz: 18, thick: 0.75, note: 'High-heat fast sear; slice strictly against the grain.' },
+    { name: 'Ground Beef', oz: 16, thick: 0.75, isGround: true, note: '80/20 or 85/15 blend; handle minimally and sear hard for Maillard crust.' }
+  ],
+  Fish: [
+    { name: 'Salmon Fillet', oz: 8, thick: 1.25, note: 'Wild-caught is leaner than farmed; pull 5°F earlier (120-125°F) to prevent albumin.' },
+    { name: 'Halibut / Sea Bass', oz: 7, thick: 1.25, note: 'Delicate lean white fish; dry surface thoroughly and pull at 130-135°F.' },
+    { name: 'Tuna Steak', oz: 7, thick: 1.25, note: 'High-heat flash sear 60-90s per side for rare center (110-115°F).' },
+    { name: 'Swordfish', oz: 8, thick: 1.25, note: 'Dense meaty steak; holds up well to direct gas grill grates.' },
+    { name: 'Cod / Snapper', oz: 7, thick: 1.0, note: 'Flaky lean fillet; gentle convection or Breville air-roast prevents sticking.' }
+  ],
+  Chicken: [
+    { name: 'Chicken Breast', oz: 8, thick: 1.25, note: 'Lean; dry brine and pull at 152-155°F (carryover + pasteurization hold) for juicy texture.' },
+    { name: 'Chicken Thighs (Bone-In)', oz: 16, thick: 1.25, note: 'Collagen-rich dark meat; target 175-185°F for tender, rendered fat.' },
+    { name: 'Chicken Thighs (Boneless)', oz: 16, thick: 0.75, note: 'Forgiving dark meat; great for high-heat gas grill.' },
+    { name: 'Whole Spatchcock', oz: 64, thick: 2.5, note: 'Flattened bird cooks breast and dark meat evenly; dry brine uncovered 24h for crisp skin.' },
+    { name: 'Ground Chicken', oz: 16, thick: 0.75, isGround: true, note: 'Lean ground poultry; add moisture binders (cottage cheese, zucchini, or feta).' }
+  ],
+  Pork: [
+    { name: 'Pork Chop (Bone-In)', oz: 12, thick: 1.5, note: 'Thick center-cut chop; dry brine and pull at 138-140°F for 145°F final.' },
+    { name: 'Pork Tenderloin', oz: 16, thick: 1.75, note: 'Ultra-lean cylinder; quick sear + indirect finish to 142-145°F.' },
+    { name: 'Pork Shoulder', oz: 80, thick: 4.5, note: 'Collagen breakdown required; low-and-slow to 198-203°F.' },
+    { name: 'Ground Pork', oz: 16, thick: 0.75, isGround: true, note: 'Rich fat content; pairs well with aromatics and fennel/herbs.' }
+  ],
+  Lamb: [
+    { name: 'Rack of Lamb', oz: 16, thick: 2.0, note: 'Frenched rack; sear fat cap, roast to 125-128°F pull for 132-135°F medium-rare.' },
+    { name: 'Lamb Chops', oz: 12, thick: 1.0, note: 'High-heat direct grill sear; pull at 128°F.' },
+    { name: 'Leg of Lamb', oz: 64, thick: 3.5, note: 'Boneless or bone-in roast; dry brine with rosemary/garlic 24h.' },
+    { name: 'Ground Lamb', oz: 16, thick: 0.75, isGround: true, note: 'Rich and aromatic; ideal with feta, mint, oregano, and red onion.' }
+  ],
+  Turkey: [
+    { name: 'Turkey Breast', oz: 48, thick: 3.0, note: 'Lean white meat; dry brine 24h and pull at 153-155°F for 160°F pasteurized finish.' },
+    { name: 'Whole Spatchcock Turkey', oz: 192, thick: 4.0, note: 'Spatchcock cuts roast time in half and protects breast from drying.' },
+    { name: 'Ground Turkey', oz: 16, thick: 0.75, isGround: true, note: '93/7 or 99% lean; requires moisture-retaining dairy/veg add-ins for juicy burgers.' }
+  ],
+  Bison: [
+    { name: 'Bison Ribeye', oz: 14, thick: 1.25, note: 'Much leaner than beef; cooks 25-30% faster. Pull 5°F earlier and avoid exceeding Medium-Rare.' },
+    { name: 'Bison Sirloin', oz: 12, thick: 1.25, note: 'Ultra-lean; sous vide or gentle reverse sear strongly recommended.' },
+    { name: 'Bison Tenderloin', oz: 8, thick: 1.75, note: 'Very delicate lean cut; pull at 120-122°F for 128-130°F medium-rare.' },
+    { name: 'Ground Bison', oz: 16, thick: 0.75, isGround: true, note: 'Lean gamey beef profile; do not overcook past 145-150°F.' }
+  ]
+};
+
+const DONENESS_OPTIONS = {
+  red: [
+    { id: 'Rare', label: 'Rare (125°F final)', final: 125 },
+    { id: 'Medium-Rare', label: 'Medium-Rare (132°F final) — Chef Default', final: 132 },
+    { id: 'Medium', label: 'Medium (140°F final)', final: 140 },
+    { id: 'Medium-Well', label: 'Medium-Well (150°F final)', final: 150 },
+    { id: 'Well', label: 'Well Done (160°F final)', final: 160 }
+  ],
+  fish: [
+    { id: 'Rare / Translucent', label: 'Rare / Translucent (115°F — Tuna/Wild Salmon)', final: 115 },
+    { id: 'Medium-Rare', label: 'Medium-Rare / Silky (125°F) — Chef Default', final: 125 },
+    { id: 'Medium / Flaky', label: 'Medium / Just Flaky (135°F)', final: 135 }
+  ],
+  poultry: [
+    { id: 'Juicy Pasteurized', label: 'Juicy White Meat (158°F final / held 3m)', final: 158 },
+    { id: 'USDA Standard', label: 'USDA Standard (165°F final)', final: 165 },
+    { id: 'Rendered Dark Meat', label: 'Dark Meat Tender (180°F final)', final: 180 }
+  ],
+  pork: [
+    { id: 'Medium-Rare / Juicy', label: 'USDA Juicy (145°F final) — Chef Default', final: 145 },
+    { id: 'Medium', label: 'Medium (152°F final)', final: 152 },
+    { id: 'Pulled / Braised', label: 'Shreddable Shoulder (200°F final)', final: 200 }
+  ],
+  ground: [
+    { id: 'Medium (Burgers)', label: 'Juicy Medium (145°F — Whole-Cut Ground)', final: 145 },
+    { id: 'USDA Ground Red', label: 'USDA Ground Beef/Lamb/Bison (160°F)', final: 160 },
+    { id: 'USDA Ground Poultry', label: 'USDA Ground Chicken/Turkey (165°F)', final: 165 }
+  ]
+};
+
+const BURGER_PRESETS = [
+  { id: 'lemon-dill-turkey', name: 'Lemon-Dill & Feta Turkey', addins: ['2% Cottage Cheese', 'Crumbled Feta', 'Lacinato Kale', 'Fresh Dill & Lemon Zest', 'Shallot / Garlic'] },
+  { id: 'umami-smash', name: 'Classic Umami Beef', addins: ['Grated Shallot', 'Aged Cheddar', 'Worcestershire / Soy'] },
+  { id: 'med-lamb', name: 'Mediterranean Lamb', addins: ['Crumbled Feta', 'Roasted Red Pepper', 'Fresh Mint & Oregano', 'Shallot / Garlic'] },
+  { id: 'herb-chicken', name: 'Zucchini-Herb Chicken', addins: ['Grated Zucchini (Squeezed)', 'Parmigiano-Reggiano', 'Fresh Dill & Lemon Zest'] }
+];
+
+const BURGER_ADDIN_LIST = [
+  '2% Cottage Cheese', 'Crumbled Feta', 'Greek Yogurt (Full/2%)', 'Aged Cheddar', 'Parmigiano-Reggiano',
+  'Lacinato Kale', 'Grated Zucchini (Squeezed)', 'Baby Spinach', 'Sauteed Mushrooms', 'Roasted Red Pepper',
+  'Shallot / Garlic', 'Fresh Dill & Lemon Zest', 'Fresh Mint & Oregano', 'Worcestershire / Soy'
+];
+
+const APPLIANCES = [
+  { id: 'Gas Grill', label: 'Gas Grill', sub: 'BLE-Only Outdoor' },
+  { id: 'Convection Oven', label: 'Convection Oven', sub: 'Wi-Fi Hub Indoor' },
+  { id: 'Breville Joule', label: 'Breville Joule', sub: 'Wi-Fi Hub Indoor' },
+  { id: 'Sous Vide', label: 'Sous Vide', sub: 'Wi-Fi Hub Indoor' }
+];
+
+let state = {
+  stage: 1, protein: 'Beef', cut: 'Ribeye', grade: 'Choice',
+  grassFed: false, wildCaught: false, boneIn: false,
+  weight: 16, weightUnit: 'oz', thickness: 1.5, doneness: 'Medium-Rare',
+  brine: 'dry', saltPct: 1.25, enhancers: [],
+  appliance: 'Gas Grill', grillZone: 'Two-Zone Indirect + High Sear',
+  brevilleMode: 'Convection Roast', sousVideSear: 'Cast Iron Skillet',
+  useProbe: true, burgerPreset: 'lemon-dill-turkey',
+  burgerAddins: ['2% Cottage Cheese', 'Crumbled Feta', 'Lacinato Kale', 'Fresh Dill & Lemon Zest', 'Shallot / Garlic'],
+  photos: [], plan: null, cookLog: [], timers: {}
+};
+
+let customCuts = {};
+let savedRecipes = [];
+let wakeLock = null;
+let audioCtx = null;
+
+function loadStorage() {
+  try {
+    const c = localStorage.getItem('mise_custom_cuts'); if (c) customCuts = JSON.parse(c);
+    const s = localStorage.getItem('mise_saved_recipes'); if (s) savedRecipes = JSON.parse(s);
+    const st = localStorage.getItem('mise_active_state');
+    if (st) state = { ...state, ...JSON.parse(st), photos: [] };
+  } catch (e) {}
+}
+
+function saveState() {
+  try { localStorage.setItem('mise_active_state', JSON.stringify({ ...state, photos: [] })); } catch (e) {}
+}
+
+function getAllCuts(protein) { return [...(DEFAULT_CUTS[protein] || []), ...(customCuts[protein] || [])]; }
+function getCurrentCutObj() { const l = getAllCuts(state.protein); return l.find(c => c.name === state.cut) || l[0]; }
+function getWeightGrams() { const w = parseFloat(state.weight) || 16; return state.weightUnit === 'lb' ? w * 453.592 : w * 28.3495; }
+
+function getDonenessList() {
+  const cut = getCurrentCutObj();
+  if (cut && cut.isGround) return DONENESS_OPTIONS.ground;
+  if (state.protein === 'Fish') return DONENESS_OPTIONS.fish;
+  if (state.protein === 'Chicken' || state.protein === 'Turkey') return DONENESS_OPTIONS.poultry;
+  if (state.protein === 'Pork') return DONENESS_OPTIONS.pork;
+  return DONENESS_OPTIONS.red;
+}
+
+function getTargetTemps() {
+  const list = getDonenessList();
+  const item = list.find(d => d.id === state.doneness) || list[0];
+  let finalT = item.final;
+  if (state.protein === 'Bison' && finalT > 135 && !getCurrentCutObj().isGround) finalT = Math.min(finalT, 132);
+  let carryover = 6;
+  if (state.appliance === 'Sous Vide') carryover = 0;
+  else if (state.thickness >= 3.0) carryover = 10;
+  else if (state.thickness >= 1.5) carryover = 7;
+  else if (state.thickness <= 0.8) carryover = 4;
+  if (state.protein === 'Fish') carryover = Math.min(carryover, 4);
+  const pullT = Math.max(105, finalT - carryover);
+  const restMin = state.appliance === 'Sous Vide' ? 3 : (state.thickness >= 3 ? 25 : (state.thickness >= 1.5 ? 8 : 5));
+  return { pullT, finalT, carryover, restMin };
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.style.display = 'block';
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => { el.style.display = 'none'; }, 2400);
+}
+
+function chime() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.45);
+  } catch (e) {}
+}
+
+function updateStatusBadges() {
+  const online = navigator.onLine;
+  document.getElementById('netDot').className = 'dot ' + (online ? 'dot-ok' : 'dot-off');
+  document.getElementById('netText').textContent = online ? 'ONLINE' : 'OFFLINE';
+  const hasKey = !!(localStorage.getItem('mise_gemini_key') || '').trim();
+  document.getElementById('apiDot').className = 'dot ' + (hasKey ? 'dot-ok' : 'dot-warn');
+  document.getElementById('genAiBtn').disabled = !online;
+  document.getElementById('evalDynamicsBtn').disabled = !online;
+  document.getElementById('savedCount').textContent = savedRecipes.length;
+}
+window.addEventListener('online', updateStatusBadges);
+window.addEventListener('offline', updateStatusBadges);
+
+function goStage(n) {
+  state.stage = n; saveState();
+  document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+  document.getElementById('stage-' + n).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.stage, 10) === n));
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  renderAll();
+}
+
+function renderProteinTabs() {
+  document.getElementById('proteinTabs').innerHTML = Object.keys(DEFAULT_CUTS).map(p =>
+    `<button class="chip ${state.protein === p ? 'active' : ''}" onclick="selectProtein('${p}')">${p}</button>`
+  ).join('');
+}
+
+function selectProtein(p) {
+  state.protein = p;
+  const cuts = getAllCuts(p);
+  state.cut = cuts[0].name; state.weight = cuts[0].oz; state.weightUnit = 'oz'; state.thickness = cuts[0].thick;
+  const dList = getDonenessList();
+  state.doneness = (p === 'Beef' || p === 'Lamb' || p === 'Bison' || p === 'Fish') ? dList[1].id : dList[0].id;
+  saveState(); renderAll();
+}
+
+function renderCutChips() {
+  document.getElementById('cutChips').innerHTML = getAllCuts(state.protein).map(c =>
+    `<button class="chip ${state.cut === c.name ? 'active' : ''}" onclick="selectCut('${c.name.replace(/'/g, "\\'")}')">${c.name}</button>`
+  ).join('');
+  const cur = getCurrentCutObj();
+  document.getElementById('cutNote').textContent = cur ? cur.note : '';
+}
+
+function selectCut(name) {
+  state.cut = name;
+  const cur = getCurrentCutObj();
+  if (cur) {
+    state.weight = cur.oz; state.weightUnit = 'oz'; state.thickness = cur.thick;
+    if (cur.isGround) {
+      state.doneness = (state.protein === 'Chicken' || state.protein === 'Turkey') ? 'USDA Ground Poultry' : 'USDA Ground Red';
+    } else {
+      const dList = getDonenessList();
+      if (!dList.some(d => d.id === state.doneness)) {
+        state.doneness = (state.protein === 'Beef' || state.protein === 'Lamb' || state.protein === 'Bison' || state.protein === 'Fish') ? dList[1].id : dList[0].id;
+      }
+    }
+  }
+  saveState(); renderAll();
+}
+
+function setGrade(g) { state.grade = g; saveState(); renderAll(); }
+
+function renderSourcingAndSpecs() {
+  document.getElementById('gradeCard').style.display = state.protein === 'Beef' ? 'block' : 'none';
+  document.querySelectorAll('#gradeSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.grade === state.grade));
+  const toggles = [];
+  if (state.protein === 'Fish') toggles.push({ key: 'wildCaught', label: 'Wild-Caught' });
+  else toggles.push({ key: 'grassFed', label: 'Grass-Fed / Pasture-Raised' });
+  toggles.push({ key: 'boneIn', label: 'Bone-In' });
+  document.getElementById('sourcingToggles').innerHTML = toggles.map(t =>
+    `<button class="toggle-pill ${state[t.key] ? 'active' : ''}" onclick="toggleBool('${t.key}')">${t.label}</button>`
+  ).join('');
+  document.getElementById('weightInput').value = state.weight;
+  document.getElementById('weightUnit').value = state.weightUnit;
+  document.getElementById('thicknessInput').value = state.thickness;
+  document.getElementById('donenessSelect').innerHTML = getDonenessList().map(d =>
+    `<option value="${d.id}" ${state.doneness === d.id ? 'selected' : ''}>${d.label}</option>`
+  ).join('');
+  const cur = getCurrentCutObj();
+  const showBurger = !!(cur && cur.isGround);
+  document.getElementById('burgerStudio').style.display = showBurger ? 'block' : 'none';
+  if (showBurger) renderBurgerStudio();
+}
+
+function toggleBool(key) { state[key] = !state[key]; saveState(); renderAll(); }
+
+function updateSpecs() {
+  state.weight = parseFloat(document.getElementById('weightInput').value) || 12;
+  state.weightUnit = document.getElementById('weightUnit').value;
+  state.thickness = parseFloat(document.getElementById('thicknessInput').value) || 1.25;
+  state.doneness = document.getElementById('donenessSelect').value;
+  saveState(); renderContextStrip(); updateBrineMath(); renderHandoff();
+}
+
+function renderBurgerStudio() {
+  document.getElementById('burgerPresets').innerHTML = BURGER_PRESETS.map(p =>
+    `<button class="chip ${state.burgerPreset === p.id ? 'active' : ''}" onclick="applyBurgerPreset('${p.id}')">${p.name}</button>`
+  ).join('');
+  document.getElementById('burgerAddins').innerHTML = BURGER_ADDIN_LIST.map(a =>
+    `<button class="toggle-pill ${state.burgerAddins.includes(a) ? 'active' : ''}" onclick="toggleBurgerAddin('${a.replace(/'/g, "\\'")}')">${a}</button>`
+  ).join('');
+  const lbs = getWeightGrams() / 453.592;
+  const patties = Math.max(1, Math.round(lbs * 3));
+  const scaled = state.burgerAddins.map(a => {
+    if (a.includes('Cottage') || a.includes('Yogurt')) return `${a}: ${(3 * lbs).toFixed(1)} tbsp`;
+    if (a.includes('Feta') || a.includes('Cheddar') || a.includes('Parmigiano')) return `${a}: ${(2 * lbs).toFixed(1)} oz`;
+    if (a.includes('Kale') || a.includes('Spinach') || a.includes('Zucchini') || a.includes('Mushroom')) return `${a}: ${(0.5 * lbs).toFixed(1)} cup finely chopped`;
+    return `${a}: ${(1.5 * lbs).toFixed(1)} tbsp`;
+  });
+  document.getElementById('burgerScaling').innerHTML =
+    `<div class="metric-label">Scaled for ${lbs.toFixed(2)} lb (~${patties} patties)</div>` +
+    `<div style="margin-top:5px;color:#CFD4DF;">${scaled.length ? scaled.join(' &middot; ') : 'Select add-ins above.'}</div>`;
+}
+
+function applyBurgerPreset(id) {
+  const p = BURGER_PRESETS.find(x => x.id === id); if (!p) return;
+  state.burgerPreset = id; state.burgerAddins = [...p.addins]; saveState(); renderBurgerStudio();
+}
+function toggleBurgerAddin(name) {
+  state.burgerAddins = state.burgerAddins.includes(name) ? state.burgerAddins.filter(x => x !== name) : [...state.burgerAddins, name];
+  saveState(); renderBurgerStudio();
+}
+
+async function handlePhotos(e) {
+  const files = Array.from(e.target.files || []).slice(0, 3 - state.photos.length);
+  for (const file of files) state.photos.push(await compressImage(file, 960, 0.78));
+  e.target.value = ''; renderPhotos();
+}
+function compressImage(file, maxDim, quality) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function renderPhotos() {
+  document.getElementById('photoGrid').innerHTML = state.photos.map((src, i) =>
+    `<div class="photo-thumb"><img src="${src}" /><button class="photo-del" onclick="removePhoto(${i})">&times;</button></div>`
+  ).join('');
+}
+function removePhoto(i) { state.photos.splice(i, 1); renderPhotos(); }
+
+function setBrine(mode) { state.brine = mode; saveState(); renderBrineStage(); }
+function renderBrineStage() {
+  document.querySelectorAll('#brineSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.brine === state.brine));
+  document.getElementById('drySaltControl').style.display = state.brine === 'dry' || state.brine === 'immediate' ? 'block' : 'none';
+  document.getElementById('saltPctRange').value = state.saltPct;
+  updateBrineMath();
+  const enhancers = ['Baking Powder (0.25% Crisp Skin/Crust)', 'Pinch Turbinado Sugar (Maillard)', 'Coarse Black Pepper (Post-Sear on Grill)', 'Fresh Garlic/Herb Rub'];
+  document.getElementById('enhancerToggles').innerHTML = enhancers.map(e =>
+    `<button class="toggle-pill ${state.enhancers.includes(e) ? 'active' : ''}" onclick="toggleEnhancer('${e.replace(/'/g, "\\'")}')">${e}</button>`
+  ).join('');
+}
+function toggleEnhancer(e) {
+  state.enhancers = state.enhancers.includes(e) ? state.enhancers.filter(x => x !== e) : [...state.enhancers, e];
+  saveState(); renderBrineStage();
+}
+function updateBrineMath() {
+  state.saltPct = parseFloat(document.getElementById('saltPctRange').value) || 1.25;
+  document.getElementById('saltPctLabel').textContent = state.saltPct.toFixed(2) + '%';
+  const grams = getWeightGrams(), saltG = grams * (state.saltPct / 100), dcTsp = saltG / 2.8, mortonTsp = saltG / 4.8;
+  let metricsHtml = '', guidance = '';
+  if (state.brine === 'dry') {
+    metricsHtml = `<div class="metric"><div class="metric-label">Exact Salt Weight</div><div class="metric-val">${saltG.toFixed(1)} g</div><div class="metric-sub">${state.saltPct}% of ${Math.round(grams)}g</div></div>
+      <div class="metric"><div class="metric-label">Kosher Volume</div><div class="metric-val">${dcTsp.toFixed(1)} tsp</div><div class="metric-sub">Diamond Crystal (${mortonTsp.toFixed(1)} tsp Morton)</div></div>`;
+    const hours = state.protein === 'Fish' ? '30–60 min (uncovered in fridge)' : (state.thickness >= 2.5 ? '24–48 hours on wire rack' : '6–24 hours uncovered on wire rack');
+    guidance = `<strong>Dry Brine Protocol:</strong> Salt evenly on all surfaces and rest uncovered on a wire rack in the refrigerator for <strong>${hours}</strong>.`;
+  } else if (state.brine === 'wet') {
+    const waterMl = Math.max(500, Math.round(grams * 1.5)), wetSaltG = waterMl * 0.05;
+    metricsHtml = `<div class="metric"><div class="metric-label">Cold Water (5% Brine)</div><div class="metric-val">${waterMl} mL</div><div class="metric-sub">${(waterMl / 236.6).toFixed(1)} cups</div></div>
+      <div class="metric"><div class="metric-label">Kosher Salt</div><div class="metric-val">${wetSaltG.toFixed(0)} g</div><div class="metric-sub">${(wetSaltG / 2.8).toFixed(1)} tsp Diamond Crystal</div></div>`;
+    guidance = `<strong>Wet Brine Protocol:</strong> Submerge ${state.protein === 'Fish' ? '15–30 min' : '1–4 hours'} refrigerated, then pat bone-dry before cooking.`;
+  } else if (state.brine === 'marinade') {
+    const oilTbsp = Math.max(1, Math.round((grams / 453.6) * 2));
+    metricsHtml = `<div class="metric"><div class="metric-label">Salt Base</div><div class="metric-val">${saltG.toFixed(1)} g</div><div class="metric-sub">${dcTsp.toFixed(1)} tsp Diamond Crystal</div></div>
+      <div class="metric"><div class="metric-label">Oil / Acid Ratio</div><div class="metric-val">${oilTbsp} tbsp oil</div><div class="metric-sub">Pair with ${Math.max(1, Math.round(oilTbsp / 2))} tbsp acid</div></div>`;
+    guidance = `<strong>Marinade Protocol:</strong> Keep acidic marinades under ${state.protein === 'Fish' ? '20 min' : '2 hours'}. Wipe and pat dry before searing.`;
+  } else {
+    metricsHtml = `<div class="metric"><div class="metric-label">Immediate Salt</div><div class="metric-val">${saltG.toFixed(1)} g</div><div class="metric-sub">${dcTsp.toFixed(1)} tsp Diamond Crystal</div></div>
+      <div class="metric"><div class="metric-label">Timing Rule</div><div class="metric-val">&lt; 3 min</div><div class="metric-sub">Hit heat immediately</div></div>`;
+    guidance = `<strong>Immediate Season:</strong> Pat dry, apply salt, and place onto heat within 3 minutes.`;
+  }
+  document.getElementById('brineMetrics').innerHTML = metricsHtml;
+  document.getElementById('brineGuidance').innerHTML = guidance;
+  saveState();
+}
+
+function renderMethodStage() {
+  const isGrill = state.appliance === 'Gas Grill';
+  const banner = document.getElementById('connBanner');
+  banner.className = isGrill ? 'banner banner-ble' : 'banner banner-wifi';
+  banner.innerHTML = isGrill
+    ? '<strong>BLUETOOTH-ONLY GRILL MODE:</strong> No Wi-Fi required at the grill. Generate your AI plan indoors before stepping outside; timers, pull targets, and Stage 04 logging run 100% offline.'
+    : '<strong>WI-FI HUB INDOOR MODE:</strong> Full Wi-Fi range via your CHEF iQ Smart Hub. Monitor Live Activities on iPhone Dynamic Island and log Stage 04 checkpoints every 10–15 min.';
+
+  document.getElementById('applianceGrid').innerHTML = APPLIANCES.map(a =>
+    `<button class="chip ${state.appliance === a.id ? 'active' : ''}" style="flex-direction:column;padding:10px;height:auto;" onclick="selectAppliance('${a.id}')">
+      <span>${a.label}</span><span style="font-size:10px;opacity:0.7;font-family:var(--mono);margin-top:2px;">${a.sub}</span>
+    </button>`
+  ).join('');
+
+  let subHtml = '';
+  if (state.appliance === 'Gas Grill') {
+    subHtml = `<label class="field-label">Gas Grill Zone Setup</label><select onchange="state.grillZone=this.value;saveState();">
+      ${['Two-Zone Indirect + High Sear', 'Direct High-Heat Sear Only', 'Indirect Low-and-Slow (250-300°F)'].map(m => `<option ${state.grillZone === m ? 'selected' : ''}>${m}</option>`).join('')}</select>`;
+  } else if (state.appliance === 'Breville Joule') {
+    subHtml = `<label class="field-label">Breville Joule Smart Oven Mode</label><select onchange="state.brevilleMode=this.value;saveState();">
+      ${['Convection Roast', 'Air Fry', 'Roast', 'Bake', 'Broil', 'Slow Cook', 'Warm'].map(m => `<option ${state.brevilleMode === m ? 'selected' : ''}>${m}</option>`).join('')}</select>`;
+  } else if (state.appliance === 'Sous Vide') {
+    subHtml = `<label class="field-label">Post-Bath Sear Method</label><select onchange="state.sousVideSear=this.value;saveState();">
+      ${['Cast Iron Skillet', 'Gas Grill (High Sear)', 'Breville Joule Broil', 'Culinary Torch'].map(m => `<option ${state.sousVideSear === m ? 'selected' : ''}>${m}</option>`).join('')}</select>`;
+  }
+  document.getElementById('applianceSubControl').innerHTML = subHtml;
+  document.querySelectorAll('#probeModeSeg .seg-btn').forEach(b => b.classList.toggle('active', (b.dataset.probe === 'probe') === state.useProbe));
+  renderHandoff(); renderPlanCard();
+}
+
+function selectAppliance(id) { state.appliance = id; saveState(); renderAll(); }
+function setProbeMode(use) { state.useProbe = use; saveState(); renderMethodStage(); }
+
+function renderHandoff() {
+  const card = document.getElementById('handoffCard');
+  card.style.display = state.useProbe ? 'block' : 'none';
+  if (!state.useProbe) return;
+  const { pullT, finalT, restMin } = getTargetTemps();
+  document.getElementById('handoffMetrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Custom Pull</div><div class="metric-val" style="color:var(--accent);">${pullT}&deg;F</div></div>
+    <div class="metric"><div class="metric-label">Final Target</div><div class="metric-val">${finalT}&deg;F</div></div>
+    <div class="metric"><div class="metric-label">Rest Time</div><div class="metric-val">${restMin}m</div></div>`;
+  document.getElementById('handoffNote').textContent = `Enter ${pullT}°F under Custom Temperature in the CHEF iQ app.`;
+}
+
+function copyPullTemp() {
+  const { pullT } = getTargetTemps();
+  if (navigator.clipboard) navigator.clipboard.writeText(String(pullT)).catch(() => {});
+  toast(`Copied ${pullT}°F for CHEF iQ`);
+}
+
+function generateOfflinePlan() {
+  const { pullT, finalT, carryover, restMin } = getTargetTemps();
+  const isGrill = state.appliance === 'Gas Grill', isSV = state.appliance === 'Sous Vide';
+  const estCookMin = isSV ? Math.max(45, Math.round(state.thickness * 45)) : Math.max(6, Math.round(state.thickness * (state.thickness >= 2.5 ? 24 : 9)));
+  const steps = [];
+  if (isSV) {
+    steps.push({ title: 'Water Bath Immersion', body: `Preheat circulator to ${finalT}°F. Bag with dry seasoning and cook ${estCookMin} min.`, minutes: estCookMin });
+    steps.push({ title: 'Dry Surface & Chill 5 Min', body: 'Remove, pat completely dry, and rest 5 min before searing.', minutes: 5 });
+    steps.push({ title: `High-Heat Sear (${state.sousVideSear})`, body: 'Sear 45–60s per side on blazing hot surface.', minutes: 2 });
+  } else if (isGrill) {
+    steps.push({ title: 'Preheat Gas Grill', body: `Preheat ${state.grillZone} for 12–15 min until grates reach 475–525°F.`, minutes: 12 });
+    steps.push({ title: state.useProbe ? 'Cook & Flip Every 2–3 Min' : 'Timed Flip Cadence (No Probe)', body: state.useProbe ? `Insert CHEF iQ probe into center. Flip every 2–3 min until ${pullT}°F (est. ${estCookMin} min).` : `Sear and flip every 2 min for ~${estCookMin} min.`, minutes: estCookMin });
+    steps.push({ title: 'Rest Uncovered', body: `Rest ${restMin} min so internal temp carries over ~${carryover}°F to ${finalT}°F.`, minutes: restMin });
+  } else {
+    const ovenTemp = state.thickness >= 2.0 ? 250 : 400;
+    steps.push({ title: `Preheat ${state.appliance}`, body: `Preheat to ${ovenTemp}°F (${state.appliance === 'Breville Joule' ? state.brevilleMode : 'Convection'}).`, minutes: 10 });
+    steps.push({ title: state.thickness >= 2.0 ? 'Reverse-Sear Roast Phase' : 'Primary Roast Phase', body: state.useProbe ? `Roast until CHEF iQ reads ${pullT - (state.thickness >= 2 ? 10 : 0)}°F (est. ${estCookMin} min).` : `Roast ~${estCookMin} min, flipping halfway.`, minutes: estCookMin });
+    if (state.thickness >= 2.0) steps.push({ title: 'Crust Sear Finish', body: `Rest 10 min, then sear 60s/side until ${pullT}°F.`, minutes: 3 });
+    steps.push({ title: 'Rest & Slice', body: `Rest ${restMin} min for ${finalT}°F target.`, minutes: restMin });
+  }
+  state.plan = { source: 'Offline Chef Physics Plan', summary: `${state.protein} ${state.cut} (${state.weight}${state.weightUnit}, ${state.thickness}") via ${state.appliance}. Pull at ${pullT}°F for ${finalT}°F final.`, pullTemp: pullT, finalTemp: finalT, steps };
+  saveState(); renderPlanCard(); toast('Offline plan ready');
+}
+
+// Gemini API Helper (v2 — x-goog-api-key header + diagnostics + dynamic model sync)
+function getApiConfig() {
+  const key = (localStorage.getItem('mise_gemini_key') || '').trim();
+  const custom = (localStorage.getItem('mise_gemini_custom_model') || '').trim();
+  const model = custom || localStorage.getItem('mise_gemini_model') || 'gemini-4-hydrogen';
+  return { key, model };
+}
+
+function diagnoseApiError(status, msg) {
+  const m = (msg || '').toLowerCase();
+  if (status === 403 || m.includes('unrestricted') || m.includes('referer') || m.includes('permission')) {
+    return `HTTP 403 (${msg}). Fix: In Google Cloud Console > Credentials, restrict this key to "Generative Language API" (required since June 2026) and ensure Website Referrer matches your exact GitHub Pages URL with trailing /*.`;
+  }
+  if (status === 404 || m.includes('not found')) {
+    return `HTTP 404 (${msg}). Fix: Tap API > "Sync Models from Key" to select a model enabled on your project.`;
+  }
+  if (status === 429 || m.includes('quota') || m.includes('rate')) {
+    return `HTTP 429 (${msg}). Fix: Rate limit or quota exceeded. Link a Google Cloud Billing account in Google AI Studio for Paid Tier limits.`;
+  }
+  if (status === 400 && m.includes('api key')) {
+    return `HTTP 400 (${msg}). Fix: Re-paste your Google AI Studio API key (starts with AIza...) with no extra spaces.`;
+  }
+  return `HTTP ${status}: ${msg || 'Unknown API error'}`;
+}
+
+async function callGemini(parts, expectJson = false) {
+  const { key, model } = getApiConfig();
+  if (!key) {
+    openApiModal();
+    throw new Error('No API key saved. Tap API in the header to enter your Google AI Studio key.');
+  }
+  const cleanModel = model.replace(/^models\//, '');
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
+  const body = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: expectJson ? { responseMimeType: 'application/json', temperature: 0.3 } : { temperature: 0.4 }
+  };
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify(body)
+  });
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(diagnoseApiError(res.status, data?.error?.message));
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  if (!text) throw new Error('Empty response returned by Gemini API.');
+  return text;
+}
+
+async function fetchAvailableModels() {
+  const key = (document.getElementById('apiKeyInput').value || localStorage.getItem('mise_gemini_key') || '').trim();
+  const statusEl = document.getElementById('apiTestStatus');
+  if (!key) { statusEl.innerHTML = '<span style="color:var(--accent);">Enter your API key first.</span>'; return; }
+  statusEl.textContent = 'Fetching models available to your key...';
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+      headers: { 'x-goog-api-key': key }
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(diagnoseApiError(res.status, data?.error?.message));
+    const models = (data.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => m.name.replace(/^models\//, ''))
+      .filter(id => id.startsWith('gemini-'));
+    if (!models.length) throw new Error('No generateContent Gemini models returned for this key.');
+    const sel = document.getElementById('modelSelect');
+    const prev = sel.value;
+    sel.innerHTML = models.map(id => `<option value="${id}">${id}</option>`).join('');
+    if (models.includes(prev)) sel.value = prev;
+    else if (models.includes('gemini-4-hydrogen')) sel.value = 'gemini-4-hydrogen';
+    statusEl.innerHTML = `<span style="color:var(--ok);">Loaded ${models.length} verified models from your account.</span>`;
+  } catch (err) {
+    statusEl.innerHTML = `<span style="color:var(--accent);">${err.message}</span>`;
+  }
+}
+
+async function generateAiPlan() {
+  if (!navigator.onLine) { toast('Offline — using Offline Plan'); generateOfflinePlan(); return; }
+  const errBox = document.getElementById('aiErrorBox');
+  if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+  const btn = document.getElementById('genAiBtn');
+  btn.disabled = true; btn.textContent = 'Consulting Chef AI...';
+  try {
+    const cur = getCurrentCutObj();
+    const { pullT, finalT } = getTargetTemps();
+    const prompt = `You are a Michelin-trained chef and food scientist. Return ONLY valid JSON with schema:
+{"summary":"string (2 concise sentences)","pullTemp":number,"finalTemp":number,"steps":[{"title":"string","body":"string","minutes":number}]}
+
+Cook Specs:
+- Protein: ${state.protein} — ${state.cut} ${state.protein === 'Beef' ? `(USDA ${state.grade})` : ''}
+- Sourcing: ${state.grassFed ? 'Grass-Fed/Pasture-Raised ' : ''}${state.wildCaught ? 'Wild-Caught ' : ''}${state.boneIn ? 'Bone-In' : 'Boneless'}
+- Weight: ${state.weight} ${state.weightUnit}, Thickness: ${state.thickness} in
+- Target Doneness: ${state.doneness} (baseline pull ${pullT}°F -> final ${finalT}°F)
+- Prep: ${state.brine} brine (${state.saltPct}% salt), Enhancers: ${state.enhancers.join(', ') || 'None'}
+${cur && cur.isGround ? `- Ground/Burger Add-ins: ${state.burgerAddins.join(', ')}` : ''}
+- Appliance: ${state.appliance} (${state.appliance === 'Gas Grill' ? state.grillZone : state.appliance === 'Breville Joule' ? state.brevilleMode : state.appliance === 'Sous Vide' ? 'Sear via ' + state.sousVideSear : 'Convection'})
+- Monitoring: ${state.useProbe ? 'CHEF iQ Wireless Probe (' + (state.appliance === 'Gas Grill' ? 'Bluetooth-Only Grill, 2-4m check cadence' : 'Wi-Fi Hub Indoor') + ')' : 'NO PROBE — rely on exact timing, flip cadence, and visual/tactile cues'}
+- Photos attached: ${state.photos.length}. If photos are attached, evaluate actual thickness, marbling, and shape to refine time/temp.
+Provide 4 to 6 crisp, actionable steps with realistic integer minutes for timers.`;
+
+    const parts = [{ text: prompt }];
+    for (const p of state.photos) parts.push({ inlineData: { mimeType: 'image/jpeg', data: p.split(',')[1] } });
+    const raw = await callGemini(parts, true);
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    state.plan = {
+      source: `Gemini AI (${getApiConfig().model})`,
+      summary: parsed.summary || '',
+      pullTemp: parsed.pullTemp || pullT,
+      finalTemp: parsed.finalTemp || finalT,
+      steps: Array.isArray(parsed.steps) ? parsed.steps : []
+    };
+    saveState(); renderPlanCard(); toast('AI Chef Plan ready');
+  } catch (err) {
+    if (errBox) { errBox.style.display = 'block'; errBox.textContent = err.message; }
+    toast('AI request failed — see error box');
+  } finally {
+    btn.disabled = !navigator.onLine; btn.textContent = 'Generate AI Chef Plan';
+  }
+}
+
+function renderPlanCard() {
+  const card = document.getElementById('planCard');
+  if (!state.plan) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  document.getElementById('planSourceLabel').textContent = state.plan.source;
+  document.getElementById('planSummary').textContent = state.plan.summary;
+  document.getElementById('planSteps').innerHTML = (state.plan.steps || []).map((s, idx) => {
+    const tid = 'step_' + idx, mins = parseInt(s.minutes, 10) || 0, tObj = state.timers[tid];
+    let btnClass = 'timer-btn', btnTxt = `Start ${mins}m Timer`;
+    if (tObj && tObj.running) {
+      const rem = Math.max(0, Math.ceil((tObj.endTs - Date.now()) / 1000));
+      btnClass += rem === 0 ? ' done' : ' running';
+      btnTxt = rem === 0 ? 'DONE — Reset' : formatSec(rem) + ' (Tap Pause)';
+    }
+    return `<div class="step-item"><div class="step-title">${idx + 1}. ${s.title}</div><div class="step-body">${s.body}</div>
+      ${mins > 0 ? `<button id="tbtn_${tid}" class="${btnClass}" onclick="toggleTimer('${tid}', ${mins * 60})">${btnTxt}</button>` : ''}</div>`;
+  }).join('');
+}
+
+function formatSec(sec) { return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
+function toggleTimer(tid, durationSec) {
+  if (state.timers[tid] && state.timers[tid].running) delete state.timers[tid];
+  else state.timers[tid] = { endTs: Date.now() + durationSec * 1000, durationSec, running: true, alerted: false };
+  saveState(); renderPlanCard();
+}
+
+setInterval(() => {
+  let changed = false;
+  Object.keys(state.timers).forEach(tid => {
+    const t = state.timers[tid]; if (!t || !t.running) return;
+    const rem = Math.max(0, Math.ceil((t.endTs - Date.now()) / 1000));
+    const btn = document.getElementById('tbtn_' + tid);
+    if (btn) {
+      if (rem === 0) {
+        btn.className = 'timer-btn done'; btn.textContent = 'DONE — Reset';
+        if (!t.alerted) { t.alerted = true; chime(); toast('Timer complete'); changed = true; }
+      } else { btn.className = 'timer-btn running'; btn.textContent = formatSec(rem) + ' (Tap Pause)'; }
+    }
+  });
+  if (changed) saveState();
+}, 1000);
+
+function renderLiveStage() {
+  const isGrill = state.appliance === 'Gas Grill';
+  const banner = document.getElementById('liveConnBanner');
+  banner.className = isGrill ? 'banner banner-ble' : 'banner banner-wifi';
+  banner.innerHTML = isGrill
+    ? '<strong>GRILL BLE MODE (Offline-Ready):</strong> Log CHEF iQ readings every 2–4 min. Physics velocity, carryover, and ETA run locally.'
+    : '<strong>INDOOR WI-FI HUB MODE:</strong> Glance at CHEF iQ Dynamic Island and log checkpoints every 10–15 min.';
+  const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
+  const latest = state.cookLog[state.cookLog.length - 1];
+  const alertEl = document.getElementById('pullAlertBanner');
+  if (latest && latest.internal >= pullT - 5) {
+    alertEl.style.display = 'block';
+    alertEl.textContent = latest.internal >= pullT ? `PULL NOW — Internal ${latest.internal}°F reached pull target (${pullT}°F).` : `APPROACHING PULL — ${latest.internal}°F is within ${(pullT - latest.internal).toFixed(1)}°F of ${pullT}°F.`;
+  } else alertEl.style.display = 'none';
+
+  let velocity = null, etaStr = '--';
+  if (state.cookLog.length >= 2) {
+    const prev = state.cookLog[state.cookLog.length - 2], dtMin = (latest.ts - prev.ts) / 60000;
+    if (dtMin > 0.05) {
+      velocity = (latest.internal - prev.internal) / dtMin;
+      if (velocity > 0.05 && latest.internal < pullT) {
+        etaStr = new Date(Date.now() + ((pullT - latest.internal) / velocity) * 60000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      } else if (latest.internal >= pullT) etaStr = 'NOW';
+    }
+  }
+  const estCarry = velocity !== null ? Math.min(14, Math.max(3, Math.round(velocity * 2.2 + (state.thickness * 2)))) : getTargetTemps().carryover;
+  document.getElementById('liveMetrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Velocity</div><div class="metric-val">${velocity !== null ? velocity.toFixed(1) : '--'}</div><div class="metric-sub">&deg;F / min</div></div>
+    <div class="metric"><div class="metric-label">Carryover</div><div class="metric-val">+${estCarry}&deg;F</div><div class="metric-sub">Pull ${pullT}&deg;F</div></div>
+    <div class="metric"><div class="metric-label">Pull ETA</div><div class="metric-val">${etaStr}</div><div class="metric-sub">${latest ? latest.internal + '°F now' : 'No data'}</div></div>`;
+  renderCookChart(pullT);
+  document.getElementById('logList').innerHTML = [...state.cookLog].reverse().map(item =>
+    `<div class="log-item"><span>${new Date(item.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span><span>INT <strong>${item.internal}&deg;F</strong>${item.ambient ? ` &middot; AMB ${item.ambient}&deg;F` : ''}</span></div>`
+  ).join('');
+}
+
+function bumpTemp(id, delta) {
+  const el = document.getElementById(id), cur = parseFloat(el.value) || (id === 'liveInternal' ? 70 : 375);
+  el.value = Math.max(32, cur + delta);
+}
+function logCheckpoint() {
+  const internal = parseFloat(document.getElementById('liveInternal').value), ambient = parseFloat(document.getElementById('liveAmbient').value);
+  if (isNaN(internal)) { toast('Enter internal temp'); return; }
+  state.cookLog.push({ ts: Date.now(), internal, ambient: isNaN(ambient) ? null : ambient });
+  saveState();
+  if (internal >= (state.plan?.pullTemp || getTargetTemps().pullT) - 5) chime();
+  renderLiveStage();
+}
+function clearCookLog() { state.cookLog = []; document.getElementById('dynamicsOutput').textContent = ''; saveState(); renderLiveStage(); }
+
+function renderCookChart(pullT) {
+  const svg = document.getElementById('cookChart'), W = 340, H = 150, pad = 24;
+  if (!state.cookLog.length) { svg.innerHTML = `<text x="170" y="78" text-anchor="middle" fill="#8E95A5" font-size="12" font-family="SF Mono, monospace">Log 2+ checkpoints to plot thermal curve</text>`; return; }
+  const temps = state.cookLog.map(d => d.internal).concat([pullT]), minT = Math.min(...temps) - 10, maxT = Math.max(...temps) + 10;
+  const t0 = state.cookLog[0].ts, tSpan = Math.max(60000, state.cookLog[state.cookLog.length - 1].ts - t0);
+  const mapX = ts => pad + ((ts - t0) / tSpan) * (W - pad * 2);
+  const mapY = v => H - pad - ((v - minT) / Math.max(1, maxT - minT)) * (H - pad * 2);
+  const pullY = mapY(pullT);
+  const pts = state.cookLog.map(d => `${mapX(d.ts).toFixed(1)},${mapY(d.internal).toFixed(1)}`).join(' ');
+  const dots = state.cookLog.map(d => `<circle cx="${mapX(d.ts).toFixed(1)}" cy="${mapY(d.internal).toFixed(1)}" r="3.5" fill="#E85D4A"/>`).join('');
+  svg.innerHTML = `<line x1="${pad}" y1="${pullY.toFixed(1)}" x2="${W - pad}" y2="${pullY.toFixed(1)}" stroke="#2EC486" stroke-dasharray="4 4" stroke-width="1.5"/>
+    <text x="${W - pad}" y="${(pullY - 5).toFixed(1)}" text-anchor="end" fill="#2EC486" font-size="10" font-family="SF Mono, monospace">PULL ${pullT}°F</text>
+    <polyline fill="none" stroke="#E85D4A" stroke-width="2.5" points="${pts}"/>${dots}`;
+}
+
+async function toggleWakeLock() {
+  const btn = document.getElementById('wakeBtn');
+  if (wakeLock) { await wakeLock.release(); wakeLock = null; btn.textContent = 'Screen Awake: OFF'; return; }
+  if ('wakeLock' in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen'); btn.textContent = 'Screen Awake: ON';
+      wakeLock.addEventListener('release', () => { wakeLock = null; btn.textContent = 'Screen Awake: OFF'; });
+    } catch (e) { toast('Wake Lock unavailable'); }
+  } else toast('Wake Lock not supported on this iOS version');
+}
+
+async function evaluateLiveDynamics() {
+  if (!navigator.onLine) { toast('Offline — requires Wi-Fi or cellular'); return; }
+  if (state.cookLog.length < 2) { toast('Log at least 2 checkpoints first'); return; }
+  const btn = document.getElementById('evalDynamicsBtn');
+  btn.disabled = true; btn.textContent = 'Analyzing Thermal Curve...';
+  try {
+    const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
+    const logText = state.cookLog.map(d => `${new Date(d.ts).toLocaleTimeString()}: Internal ${d.internal}°F, Ambient ${d.ambient ?? 'N/A'}°F`).join('\n');
+    const prompt = `Analyze this live cook telemetry for ${state.protein} ${state.cut} (${state.protein === 'Beef' ? 'USDA ' + state.grade + ', ' : ''}${state.weight}${state.weightUnit}, ${state.thickness}" thick) on ${state.appliance}. Target pull: ${pullT}°F.\nCheckpoints:\n${logText}\n\nGive a concise, blunt chef assessment (max 5 bullet points): 1. Current thermal rate vs ideal 2. Carryover risk 3. Immediate heat, flip, or foil adjustment 4. Revised pull temp if needed.`;
+    const out = await callGemini([{ text: prompt }], false);
+    document.getElementById('dynamicsOutput').innerHTML = out.replace(/\n/g, '<br/>');
+  } catch (err) {
+    document.getElementById('dynamicsOutput').innerHTML = `<span style="color:var(--accent);">${err.message}</span>`;
+  } finally { btn.disabled = !navigator.onLine; btn.textContent = 'Evaluate Live Dynamics (AI)'; }
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openApiModal() {
+  document.getElementById('apiKeyInput').value = localStorage.getItem('mise_gemini_key') || '';
+  document.getElementById('modelSelect').value = localStorage.getItem('mise_gemini_model') || 'gemini-4-hydrogen';
+  document.getElementById('customModelInput').value = localStorage.getItem('mise_gemini_custom_model') || '';
+  document.getElementById('apiTestStatus').textContent = '';
+  openModal('apiModal');
+}
+
+async function saveApiSettings(testNow) {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  const model = document.getElementById('modelSelect').value;
+  const custom = document.getElementById('customModelInput').value.trim();
+  localStorage.setItem('mise_gemini_key', key);
+  localStorage.setItem('mise_gemini_model', model);
+  localStorage.setItem('mise_gemini_custom_model', custom);
+  updateStatusBadges();
+  const statusEl = document.getElementById('apiTestStatus');
+  if (!key) { statusEl.textContent = 'Key cleared.'; return; }
+  if (!testNow) { closeModal('apiModal'); return; }
+  statusEl.textContent = `Testing ${custom || model}...`;
+  try {
+    await callGemini([{ text: 'Reply with OK' }], false);
+    statusEl.innerHTML = `<span style="color:var(--ok);">Connected to ${custom || model}.</span>`;
+  } catch (err) {
+    statusEl.innerHTML = `<span style="color:var(--accent);">${err.message}</span>`;
+  }
+}
+
+function clearApiKey() { localStorage.removeItem('mise_gemini_key'); document.getElementById('apiKeyInput').value = ''; updateStatusBadges(); toast('API key removed'); }
+
+function openAddCutModal() {
+  document.getElementById('addCutProteinLabel').textContent = state.protein;
+  document.getElementById('newCutInput').value = ''; document.getElementById('addCutStatus').textContent = '';
+  openModal('addCutModal');
+}
+async function runAiAddCut() {
+  const name = document.getElementById('newCutInput').value.trim(); if (!name) return;
+  const status = document.getElementById('addCutStatus');
+  if (!navigator.onLine) { status.textContent = 'Requires internet connection.'; return; }
+  status.textContent = 'Generating cut metadata...';
+  try {
+    const raw = await callGemini([{ text: `Return ONLY valid JSON for the culinary cut "${name}" under protein "${state.protein}": {"name":"string","oz":number,"thick":number,"isGround":boolean,"note":"1 concise chef sentence"}` }], true);
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    if (!customCuts[state.protein]) customCuts[state.protein] = [];
+    customCuts[state.protein].push({ name: parsed.name || name, oz: parseFloat(parsed.oz) || 14, thick: parseFloat(parsed.thick) || 1.25, isGround: !!parsed.isGround, note: parsed.note || '' });
+    localStorage.setItem('mise_custom_cuts', JSON.stringify(customCuts));
+    selectCut(parsed.name || name); closeModal('addCutModal'); toast(`Added ${parsed.name || name}`);
+  } catch (err) { status.innerHTML = `<span style="color:var(--accent);">${err.message}</span>`; }
+}
+
+function openSaveModal() { document.getElementById('saveTitleInput').value = `${state.protein} ${state.cut} (${state.appliance})`; document.getElementById('saveNotesInput').value = ''; openModal('saveModal'); }
+function confirmSaveRecipe() {
+  const title = document.getElementById('saveTitleInput').value.trim() || `${state.protein} ${state.cut}`, notes = document.getElementById('saveNotesInput').value.trim();
+  savedRecipes.unshift({ id: Date.now(), title, notes, savedAt: new Date().toLocaleDateString(), protein: state.protein, data: { ...state, photos: [], timers: {}, cookLog: [] } });
+  localStorage.setItem('mise_saved_recipes', JSON.stringify(savedRecipes));
+  updateStatusBadges(); closeModal('saveModal'); toast('Recipe saved');
+}
+function openSavedModal() { renderSavedList(); openModal('savedModal'); }
+function renderSavedList() {
+  const filter = document.getElementById('savedFilter').value;
+  const list = filter === 'ALL' ? savedRecipes : savedRecipes.filter(r => r.protein === filter);
+  const el = document.getElementById('savedList');
+  if (!list.length) { el.innerHTML = '<div class="muted-note">No saved recipes yet.</div>'; return; }
+  el.innerHTML = list.map(r => `<div class="card" style="padding:11px;margin-bottom:8px;">
+    <div style="font-weight:700;font-size:14px;">${r.title}</div>
+    <div class="muted-note">${r.savedAt} &middot; ${r.data.weight}${r.data.weightUnit} &middot; ${r.data.appliance}</div>
+    ${r.notes ? `<div style="font-size:12px;margin-top:4px;color:#CFD4DF;">${r.notes}</div>` : ''}
+    <div class="row" style="margin-top:8px;"><button class="btn btn-secondary btn-sm" onclick="loadSavedRecipe(${r.id})">Load</button><button class="btn btn-ghost btn-sm" onclick="deleteSavedRecipe(${r.id})">Delete</button></div></div>`).join('');
+}
+function loadSavedRecipe(id) { const r = savedRecipes.find(x => x.id === id); if (!r) return; state = { ...state, ...r.data, photos: [] }; saveState(); closeModal('savedModal'); goStage(3); toast('Loaded ' + r.title); }
+function deleteSavedRecipe(id) { savedRecipes = savedRecipes.filter(x => x.id !== id); localStorage.setItem('mise_saved_recipes', JSON.stringify(savedRecipes)); updateStatusBadges(); renderSavedList(); }
+function exportRecipesJson() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ savedRecipes, customCuts }, null, 2)], { type: 'application/json' }));
+  a.download = 'mise-and-temp-backup.json'; a.click();
+}
+function importRecipesJson(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (Array.isArray(parsed.savedRecipes)) { savedRecipes = parsed.savedRecipes; localStorage.setItem('mise_saved_recipes', JSON.stringify(savedRecipes)); }
+      if (parsed.customCuts) { customCuts = parsed.customCuts; localStorage.setItem('mise_custom_cuts', JSON.stringify(customCuts)); }
+      updateStatusBadges(); renderSavedList(); toast('Backup imported');
+    } catch (err) { toast('Invalid JSON file'); }
+  };
+  reader.readAsText(file); e.target.value = '';
+}
+
+function renderContextStrip() {
+  const { pullT, finalT } = getTargetTemps(), gradeTxt = state.protein === 'Beef' ? ` ${state.grade}` : '';
+  document.getElementById('contextStrip').innerHTML =
+    `<span><strong>${state.protein}${gradeTxt}</strong> &middot; ${state.cut} &middot; ${state.weight}${state.weightUnit} (${state.thickness}")</span><span>PULL <strong>${pullT}&deg;F</strong> &rarr; ${finalT}&deg;F</span>`;
+}
+function renderAll() {
+  renderContextStrip(); renderProteinTabs(); renderCutChips(); renderSourcingAndSpecs();
+  renderPhotos(); renderBrineStage(); renderMethodStage(); renderLiveStage(); updateStatusBadges();
+}
+loadStorage();
+goStage(state.stage || 1);
+</script>
+</body>
+</html>
