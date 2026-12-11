@@ -60,6 +60,19 @@
     .btn-sm { padding: 8px 12px; min-height: 38px; font-size: 12px; width: auto; }
     .toggle-pill { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 40px; }
     .toggle-pill.active { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+    .doneness-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .doneness-pill { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 10px 10px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 3px; position: relative; }
+    .doneness-pill.active { background: var(--surface-2); border-color: var(--text); color: var(--text); }
+    .doneness-pill.ai-rec { border-color: var(--ok); }
+    .doneness-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .doneness-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .doneness-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .rec-tag { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; background: var(--ok-soft); color: var(--ok); padding: 2px 5px; border-radius: 4px; }
+    .rec-box { background: var(--ok-soft); border: 1px solid rgba(46, 196, 134, 0.35); color: #C5F5DF; border-radius: 9px; padding: 10px 11px; font-size: 12px; margin-top: 10px; line-height: 1.45; }
+    .vis-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 10px; }
+    .vis-row { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; display: flex; justify-content: space-between; gap: 10px; }
+    .vis-key { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); flex-shrink: 0; padding-top: 2px; }
+    .vis-val { color: var(--text); text-align: right; }
     .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
     .metric-label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .metric-val { font-family: var(--mono); font-size: 19px; font-weight: 700; margin-top: 3px; }
@@ -190,10 +203,6 @@
           <input type="number" id="thicknessInput" inputmode="decimal" step="0.25" min="0.25" max="10" value="1.5" onchange="updateSpecs()" />
         </div>
       </div>
-      <div>
-        <label class="field-label">Target Doneness</label>
-        <select id="donenessSelect" onchange="updateSpecs()"></select>
-      </div>
     </div>
 
     <div class="card" id="burgerStudio" style="display:none;">
@@ -205,11 +214,29 @@
     </div>
 
     <div class="card">
-      <div class="section-label"><span>Photos for AI Evaluation (Optional, Max 3)</span></div>
+      <div class="section-label">
+        <span>Photo Analyzer (Auto-Detects Visual Notes)</span>
+        <button id="analyzePhotoBtn" class="pill-btn" style="padding:4px 10px;min-height:28px;font-size:11px;display:none;" onclick="analyzeMeatPhotos()">Re-Analyze</button>
+      </div>
       <input type="file" id="photoInput" accept="image/*" multiple style="display:none;" onchange="handlePhotos(event)" />
-      <button class="btn btn-secondary" onclick="document.getElementById('photoInput').click()">Add Photo from Camera / Library</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('photoInput').click()">Upload Photo from Camera / Library (Max 3)</button>
       <div id="photoGrid" class="photo-grid"></div>
-      <div class="muted-note">Used by Gemini Vision to evaluate marbling, taper, and actual thickness.</div>
+      <div id="photoAnalysisStatus" class="muted-note" style="display:none;"></div>
+      <div id="visualSummaryBox" class="vis-grid" style="display:none;"></div>
+      <div style="margin-top:10px;">
+        <label class="field-label">Visual Notes (Auto-filled from photo &mdash; optional edit for invisible traits like blade-tenderized)</label>
+        <textarea id="meatDescInput" rows="2" placeholder="Auto-populates when you upload a photo, or type manual notes..." style="min-height:52px;" oninput="updateMeatDesc()"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">
+        <span>Target Doneness (Rare &rarr; Well Done)</span>
+        <button id="recDonenessBtn" class="pill-btn" style="padding:4px 10px;min-height:28px;font-size:11px;border-color:var(--ok);color:var(--ok);" onclick="recommendDonenessAi()">AI Recommend</button>
+      </div>
+      <div id="donenessGrid" class="doneness-grid"></div>
+      <div id="donenessRecBox" class="rec-box" style="display:none;"></div>
+      <div id="donenessErrBox" class="muted-note" style="color:var(--accent);display:none;"></div>
     </div>
 
     <button class="btn btn-primary" onclick="goStage(2)">Next: Brine &amp; Season &rarr;</button>
@@ -530,31 +557,37 @@ const DEFAULT_CUTS = {
 
 const DONENESS_OPTIONS = {
   red: [
-    { id: 'Rare', label: 'Rare (125°F final)', final: 125 },
-    { id: 'Medium-Rare', label: 'Medium-Rare (132°F final) — Chef Default', final: 132 },
-    { id: 'Medium', label: 'Medium (140°F final)', final: 140 },
-    { id: 'Medium-Well', label: 'Medium-Well (150°F final)', final: 150 },
-    { id: 'Well', label: 'Well Done (160°F final)', final: 160 }
+    { id: 'Rare', label: 'Rare', sub: '125°F · Cool red center', final: 125, color: '#9E1B32' },
+    { id: 'Medium-Rare', label: 'Medium-Rare', sub: '132°F · Warm red-pink', final: 132, color: '#C93B4E' },
+    { id: 'Medium', label: 'Medium', sub: '140°F · Warm pink', final: 140, color: '#E07A85' },
+    { id: 'Medium-Well', label: 'Medium-Well', sub: '150°F · Slight pink', final: 150, color: '#C29A8A' },
+    { id: 'Well Done', label: 'Well Done', sub: '160°F · Fully opaque', final: 160, color: '#8C756A' }
   ],
   fish: [
-    { id: 'Rare / Translucent', label: 'Rare / Translucent (115°F — Tuna/Wild Salmon)', final: 115 },
-    { id: 'Medium-Rare', label: 'Medium-Rare / Silky (125°F) — Chef Default', final: 125 },
-    { id: 'Medium / Flaky', label: 'Medium / Just Flaky (135°F)', final: 135 }
-  ],
-  poultry: [
-    { id: 'Juicy Pasteurized', label: 'Juicy White Meat (158°F final / held 3m)', final: 158 },
-    { id: 'USDA Standard', label: 'USDA Standard (165°F final)', final: 165 },
-    { id: 'Rendered Dark Meat', label: 'Dark Meat Tender (180°F final)', final: 180 }
+    { id: 'Rare', label: 'Rare', sub: '115°F · Translucent center', final: 115, color: '#C93B4E' },
+    { id: 'Medium-Rare', label: 'Medium-Rare', sub: '125°F · Silky tender', final: 125, color: '#E07A85' },
+    { id: 'Medium', label: 'Medium', sub: '135°F · Just flaky', final: 135, color: '#E8A598' },
+    { id: 'Medium-Well', label: 'Medium-Well', sub: '140°F · Firm flaky', final: 140, color: '#D4B5A0' },
+    { id: 'Well Done', label: 'Well Done', sub: '145°F · Fully opaque', final: 145, color: '#B09E91' }
   ],
   pork: [
-    { id: 'Medium-Rare / Juicy', label: 'USDA Juicy (145°F final) — Chef Default', final: 145 },
-    { id: 'Medium', label: 'Medium (152°F final)', final: 152 },
-    { id: 'Pulled / Braised', label: 'Shreddable Shoulder (200°F final)', final: 200 }
+    { id: 'Medium-Rare', label: 'Medium-Rare', sub: '140°F · Blushing juicy', final: 140, color: '#E07A85' },
+    { id: 'Medium', label: 'Medium (USDA)', sub: '145°F · Chef standard', final: 145, color: '#D9A09B' },
+    { id: 'Medium-Well', label: 'Medium-Well', sub: '152°F · Barely pink', final: 152, color: '#C29A8A' },
+    { id: 'Well Done', label: 'Well Done', sub: '160°F · Fully opaque', final: 160, color: '#8C756A' },
+    { id: 'Pulled / Braised', label: 'Pulled / Braised', sub: '200°F · Shreddable', final: 200, color: '#6E5A4F' }
+  ],
+  poultry: [
+    { id: 'Juicy Pasteurized', label: 'Juicy White Meat', sub: '158°F · Hold 3m safe', final: 158, color: '#D4B5A0' },
+    { id: 'Well Done', label: 'Well Done (USDA)', sub: '165°F · Instant safe', final: 165, color: '#A89788' },
+    { id: 'Rendered Dark Meat', label: 'Dark Meat Tender', sub: '180°F · Thighs / legs', final: 180, color: '#7D6A5B' }
   ],
   ground: [
-    { id: 'Medium (Burgers)', label: 'Juicy Medium (145°F — Whole-Cut Ground)', final: 145 },
-    { id: 'USDA Ground Red', label: 'USDA Ground Beef/Lamb/Bison (160°F)', final: 160 },
-    { id: 'USDA Ground Poultry', label: 'USDA Ground Chicken/Turkey (165°F)', final: 165 }
+    { id: 'Medium-Rare', label: 'Medium-Rare', sub: '135°F · Fresh whole-cut', final: 135, color: '#C93B4E' },
+    { id: 'Medium', label: 'Medium', sub: '145°F · Juicy burger', final: 145, color: '#E07A85' },
+    { id: 'Medium-Well', label: 'Medium-Well', sub: '155°F · Light pink', final: 155, color: '#C29A8A' },
+    { id: 'Well Done (USDA Red)', label: 'Well Done (Red)', sub: '160°F · USDA ground', final: 160, color: '#8C756A' },
+    { id: 'Well Done (USDA Poultry)', label: 'Well Done (Poultry)', sub: '165°F · USDA poultry', final: 165, color: '#7D6A5B' }
   ]
 };
 
@@ -587,7 +620,7 @@ let state = {
   brevilleMode: 'Convection Roast', sousVideSear: 'Cast Iron Skillet',
   useProbe: true, burgerPreset: 'lemon-dill-turkey',
   burgerAddins: ['2% Cottage Cheese', 'Crumbled Feta', 'Lacinato Kale', 'Fresh Dill & Lemon Zest', 'Shallot / Garlic'],
-  photos: [], plan: null, cookLog: [], timers: {},
+  meatDescription: '', visualAnalysis: null, donenessRec: null, photos: [], plan: null, cookLog: [], timers: {},
   chefChat: [] // { role: 'user'|'model', text, mediaLabels: [], ts }
 };
 
@@ -681,6 +714,8 @@ function updateStatusBadges() {
   document.getElementById('genAiBtn').disabled = !online;
   document.getElementById('evalDynamicsBtn').disabled = !online;
   document.getElementById('chatSendBtn').disabled = !online;
+  const recBtn = document.getElementById('recDonenessBtn'); if (recBtn) recBtn.disabled = !online;
+  const anaBtn = document.getElementById('analyzePhotoBtn'); if (anaBtn) anaBtn.disabled = !online;
   document.getElementById('savedCount').textContent = savedRecipes.length;
 }
 
@@ -752,10 +787,12 @@ function renderProteinTabs() {
 
 function selectProtein(p) {
   state.protein = p;
+  state.donenessRec = null;
+  state.visualAnalysis = null;
   const cuts = getAllCuts(p);
   state.cut = cuts[0].name; state.weight = cuts[0].oz; state.weightUnit = 'oz'; state.thickness = cuts[0].thick;
   const dList = getDonenessList();
-  state.doneness = (p === 'Beef' || p === 'Lamb' || p === 'Bison' || p === 'Fish') ? dList[1].id : dList[0].id;
+  state.doneness = (p === 'Beef' || p === 'Lamb' || p === 'Bison' || p === 'Fish' || p === 'Pork') ? dList[1].id : dList[0].id;
   saveState(); renderAll();
 }
 
@@ -769,15 +806,19 @@ function renderCutChips() {
 
 function selectCut(name) {
   state.cut = name;
+  state.donenessRec = null;
+  state.visualAnalysis = null;
   const cur = getCurrentCutObj();
   if (cur) {
     state.weight = cur.oz; state.weightUnit = 'oz'; state.thickness = cur.thick;
     if (cur.isGround) {
-      state.doneness = (state.protein === 'Chicken' || state.protein === 'Turkey') ? 'USDA Ground Poultry' : 'USDA Ground Red';
+      state.doneness = (state.protein === 'Chicken' || state.protein === 'Turkey') ? 'Well Done (USDA Poultry)' : 'Well Done (USDA Red)';
+    } else if (name === 'Pork Shoulder') {
+      state.doneness = 'Pulled / Braised';
     } else {
       const dList = getDonenessList();
       if (!dList.some(d => d.id === state.doneness)) {
-        state.doneness = (state.protein === 'Beef' || state.protein === 'Lamb' || state.protein === 'Bison' || state.protein === 'Fish') ? dList[1].id : dList[0].id;
+        state.doneness = (state.protein === 'Beef' || state.protein === 'Lamb' || state.protein === 'Bison' || state.protein === 'Fish' || state.protein === 'Pork') ? dList[1].id : dList[0].id;
       }
     }
   }
@@ -799,22 +840,110 @@ function renderSourcingAndSpecs() {
   document.getElementById('weightInput').value = state.weight;
   document.getElementById('weightUnit').value = state.weightUnit;
   document.getElementById('thicknessInput').value = state.thickness;
-  document.getElementById('donenessSelect').innerHTML = getDonenessList().map(d =>
-    `<option value="${d.id}" ${state.doneness === d.id ? 'selected' : ''}>${d.label}</option>`
-  ).join('');
+  const descEl = document.getElementById('meatDescInput');
+  if (descEl && descEl.value !== (state.meatDescription || '')) descEl.value = state.meatDescription || '';
+
+  const dList = getDonenessList();
+  if (!dList.some(d => d.id === state.doneness)) {
+    state.doneness = dList[Math.min(1, dList.length - 1)].id;
+  }
+  const recId = state.donenessRec?.recommendedDoneness || null;
+  document.getElementById('donenessGrid').innerHTML = dList.map(d => {
+    const active = state.doneness === d.id;
+    const isRec = recId === d.id;
+    return `<button class="doneness-pill ${active ? 'active' : ''} ${isRec ? 'ai-rec' : ''}" onclick="selectDoneness('${d.id.replace(/'/g, "\'")}')">
+      <div class="doneness-top">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span class="doneness-dot" style="background:${d.color};"></span>${d.label}</span>
+        ${isRec ? '<span class="rec-tag">AI Pick</span>' : ''}
+      </div>
+      <div class="doneness-sub">${d.sub}</div>
+    </button>`;
+  }).join('');
+
+  const recBox = document.getElementById('donenessRecBox');
+  if (state.donenessRec && state.donenessRec.rationale) {
+    recBox.style.display = 'block';
+    recBox.innerHTML = `<strong>AI Chef Recommendation (${escapeHtml(state.donenessRec.recommendedDoneness)} &middot; ${state.donenessRec.suggestedFinalTemp || getTargetTemps().finalT}&deg;F):</strong> ${escapeHtml(state.donenessRec.rationale)}`;
+  } else {
+    recBox.style.display = 'none';
+  }
+
   const cur = getCurrentCutObj();
   const showBurger = !!(cur && cur.isGround);
   document.getElementById('burgerStudio').style.display = showBurger ? 'block' : 'none';
   if (showBurger) renderBurgerStudio();
 }
 
-function toggleBool(key) { state[key] = !state[key]; saveState(); renderAll(); }
+function selectDoneness(id) {
+  state.doneness = id;
+  saveState();
+  renderSourcingAndSpecs();
+  renderContextStrip();
+  renderHandoff();
+}
+
+function updateMeatDesc() {
+  state.meatDescription = document.getElementById('meatDescInput').value;
+  saveState();
+}
+
+async function recommendDonenessAi() {
+  if (state.photos.length > 0) {
+    return analyzeMeatPhotos();
+  }
+  const errEl = document.getElementById('donenessErrBox');
+  errEl.style.display = 'none'; errEl.textContent = '';
+  const dList = getDonenessList();
+  const allowedIds = dList.map(d => d.id);
+
+  if (!navigator.onLine) {
+    toast('Offline — requires Wi-Fi or cellular');
+    return;
+  }
+  const btn = document.getElementById('recDonenessBtn');
+  btn.disabled = true; btn.textContent = 'Analyzing...';
+  try {
+    const prompt = `You are a Michelin-trained chef and food scientist. Evaluate the meat specs, description, and any attached photos (inspecting marbling, leanness, fat cap, thickness, taper, and cut structure) to recommend the single optimal doneness level for peak tenderness and flavor.
+Return ONLY valid JSON:
+{"recommendedDoneness":"MUST be one of: ${allowedIds.join(' | ')}","suggestedFinalTemp":number,"rationale":"1-2 crisp sentences explaining why based on the photo/description, fat rendering, and leanness"}
+
+Specs:
+- Protein: ${state.protein} — ${state.cut}${state.protein === 'Beef' ? ` (USDA ${state.grade})` : ''}
+- Sourcing: ${state.grassFed ? 'Grass-Fed/Pasture-Raised, ' : ''}${state.wildCaught ? 'Wild-Caught, ' : ''}${state.boneIn ? 'Bone-In' : 'Boneless'}
+- Weight: ${state.weight} ${state.weightUnit}, Thickness: ${state.thickness} in
+- Meat Visual Description: ${state.meatDescription || 'None'}
+- User Description: ${state.meatDescription || 'None provided'}
+- Photos attached: ${state.photos.length}`;
+
+    const parts = [{ text: prompt }];
+    for (const p of state.photos) parts.push({ inlineData: { mimeType: 'image/jpeg', data: p.split(',')[1] } });
+    const raw = await callGemini(parts, true);
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    const matched = allowedIds.find(id => id.toLowerCase() === (parsed.recommendedDoneness || '').toLowerCase()) || allowedIds[Math.min(1, allowedIds.length - 1)];
+    state.donenessRec = {
+      recommendedDoneness: matched,
+      suggestedFinalTemp: parsed.suggestedFinalTemp || dList.find(d => d.id === matched).final,
+      rationale: parsed.rationale || ''
+    };
+    state.doneness = matched;
+    saveState();
+    renderAll();
+    toast(`AI recommends ${matched}`);
+  } catch (err) {
+    errEl.style.display = 'block';
+    errEl.textContent = err.message;
+  } finally {
+    btn.disabled = !navigator.onLine;
+    btn.textContent = 'AI Recommend';
+  }
+}
+
+function toggleBool(key) { state[key] = !state[key]; state.donenessRec = null; saveState(); renderAll(); }
 
 function updateSpecs() {
   state.weight = parseFloat(document.getElementById('weightInput').value) || 12;
   state.weightUnit = document.getElementById('weightUnit').value;
   state.thickness = parseFloat(document.getElementById('thicknessInput').value) || 1.25;
-  state.doneness = document.getElementById('donenessSelect').value;
   saveState(); renderContextStrip(); updateBrineMath(); renderHandoff();
 }
 
@@ -849,8 +978,85 @@ function toggleBurgerAddin(name) {
 
 async function handlePhotos(e) {
   const files = Array.from(e.target.files || []).slice(0, 3 - state.photos.length);
+  if (!files.length) return;
   for (const file of files) state.photos.push(await compressImage(file, 960, 0.78));
-  e.target.value = ''; renderPhotos();
+  e.target.value = '';
+  renderPhotos();
+  if (navigator.onLine && (localStorage.getItem('mise_gemini_key') || '').trim()) {
+    await analyzeMeatPhotos();
+  }
+}
+
+async function analyzeMeatPhotos() {
+  if (!state.photos.length) { toast('Upload at least one photo first'); return; }
+  if (!navigator.onLine) { toast('Offline — photo analysis requires internet'); return; }
+  const statusEl = document.getElementById('photoAnalysisStatus');
+  const errEl = document.getElementById('donenessErrBox');
+  const btn = document.getElementById('analyzePhotoBtn');
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+  statusEl.style.display = 'block';
+  statusEl.style.color = 'var(--info)';
+  statusEl.textContent = 'Analyzing marbling, fat cap, geometry, and optimal doneness...';
+  if (btn) { btn.disabled = true; btn.textContent = 'Analyzing...'; }
+
+  const dList = getDonenessList();
+  const allowedIds = dList.map(d => d.id);
+  try {
+    const prompt = `You are a Michelin-trained butcher, chef, and food scientist. Visually inspect the attached raw protein photo(s) for ${state.protein} (${state.cut}${state.protein === 'Beef' ? ', USDA ' + state.grade : ''}).
+Determine marbling density, external fat cap/trim, geometry/taper, bone/skin presence, and estimate thickness in inches ONLY if a visual scale reference or side-profile allows reasonable estimation (otherwise return null).
+Also recommend the single optimal doneness level from the allowed list.
+Return ONLY valid JSON:
+{
+  "marbling": "short phrase (e.g. Heavy Prime-grade marbling, Lean grass-fed profile)",
+  "fatCap": "short phrase (e.g. 1/4 in edge cap, trimmed clean, skin-on)",
+  "geometry": "short phrase (e.g. Even 1.5 in slab, tapers thin on tail end)",
+  "estimatedThicknessIn": number or null,
+  "visualNotes": "1-2 concise sentences summarizing all visual traits relevant to cooking",
+  "recommendedDoneness": "MUST be one of: ${allowedIds.join(' | ')}",
+  "suggestedFinalTemp": number,
+  "rationale": "1-2 crisp sentences justifying the doneness pick from the visual traits"
+}
+
+Context:
+- Sourcing flags: ${state.grassFed ? 'Grass-Fed/Pasture-Raised, ' : ''}${state.wildCaught ? 'Wild-Caught, ' : ''}${state.boneIn ? 'Bone-In' : 'Boneless'}
+- Current entered weight: ${state.weight} ${state.weightUnit}, thickness: ${state.thickness} in
+- Existing user notes: ${state.meatDescription || 'None'}`;
+
+    const parts = [{ text: prompt }];
+    for (const p of state.photos) parts.push({ inlineData: { mimeType: 'image/jpeg', data: p.split(',')[1] } });
+    const raw = await callGemini(parts, true);
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+    state.visualAnalysis = {
+      marbling: parsed.marbling || '',
+      fatCap: parsed.fatCap || '',
+      geometry: parsed.geometry || '',
+      estimatedThicknessIn: typeof parsed.estimatedThicknessIn === 'number' ? parsed.estimatedThicknessIn : null
+    };
+    if (parsed.visualNotes) {
+      state.meatDescription = parsed.visualNotes;
+    }
+    if (typeof parsed.estimatedThicknessIn === 'number' && parsed.estimatedThicknessIn >= 0.25 && parsed.estimatedThicknessIn <= 10) {
+      state.thickness = Math.round(parsed.estimatedThicknessIn * 4) / 4;
+    }
+    const matched = allowedIds.find(id => id.toLowerCase() === (parsed.recommendedDoneness || '').toLowerCase()) || allowedIds[Math.min(1, allowedIds.length - 1)];
+    state.donenessRec = {
+      recommendedDoneness: matched,
+      suggestedFinalTemp: parsed.suggestedFinalTemp || dList.find(d => d.id === matched).final,
+      rationale: parsed.rationale || ''
+    };
+    state.doneness = matched;
+    saveState();
+    renderAll();
+    statusEl.style.color = 'var(--ok)';
+    statusEl.textContent = `Photo analyzed — visual notes filled & ${matched} recommended.`;
+    toast(`Photo analyzed: ${matched}`);
+  } catch (err) {
+    statusEl.style.color = 'var(--accent)';
+    statusEl.textContent = err.message;
+  } finally {
+    if (btn) { btn.disabled = !navigator.onLine; btn.textContent = 'Re-Analyze'; }
+  }
 }
 function compressImage(file, maxDim, quality) {
   return new Promise((resolve) => {
@@ -877,8 +1083,32 @@ function renderPhotos() {
   document.getElementById('photoGrid').innerHTML = state.photos.map((src, i) =>
     `<div class="photo-thumb"><img src="${src}" /><button class="photo-del" onclick="removePhoto(${i})">&times;</button></div>`
   ).join('');
+  const btn = document.getElementById('analyzePhotoBtn');
+  if (btn) btn.style.display = state.photos.length ? 'inline-flex' : 'none';
+  const visBox = document.getElementById('visualSummaryBox');
+  if (visBox) {
+    if (state.visualAnalysis && (state.visualAnalysis.marbling || state.visualAnalysis.fatCap || state.visualAnalysis.geometry)) {
+      visBox.style.display = 'grid';
+      visBox.innerHTML = [
+        state.visualAnalysis.marbling ? `<div class="vis-row"><span class="vis-key">Marbling</span><span class="vis-val">${escapeHtml(state.visualAnalysis.marbling)}</span></div>` : '',
+        state.visualAnalysis.fatCap ? `<div class="vis-row"><span class="vis-key">Fat Cap / Trim</span><span class="vis-val">${escapeHtml(state.visualAnalysis.fatCap)}</span></div>` : '',
+        state.visualAnalysis.geometry ? `<div class="vis-row"><span class="vis-key">Geometry</span><span class="vis-val">${escapeHtml(state.visualAnalysis.geometry)}</span></div>` : ''
+      ].join('');
+    } else {
+      visBox.style.display = 'none';
+    }
+  }
 }
-function removePhoto(i) { state.photos.splice(i, 1); renderPhotos(); }
+function removePhoto(i) {
+  state.photos.splice(i, 1);
+  if (!state.photos.length) {
+    state.visualAnalysis = null;
+    const statusEl = document.getElementById('photoAnalysisStatus');
+    if (statusEl) statusEl.style.display = 'none';
+  }
+  saveState();
+  renderPhotos();
+}
 
 function setBrine(mode) { state.brine = mode; saveState(); renderBrineStage(); }
 function renderBrineStage() {
@@ -1297,6 +1527,7 @@ ACTIVE COOK CONTEXT:
 - Protein: ${state.protein} — ${state.cut}${state.protein === 'Beef' ? ` (USDA ${state.grade})` : ''}
 - Sourcing: ${state.grassFed ? 'Grass-Fed/Pasture-Raised, ' : ''}${state.wildCaught ? 'Wild-Caught, ' : ''}${state.boneIn ? 'Bone-In' : 'Boneless'}
 - Size: ${state.weight} ${state.weightUnit}, ${state.thickness} in thick
+- Meat Visual Description: ${state.meatDescription || 'None'}
 - Target Doneness: ${state.doneness} (Pull ${state.plan?.pullTemp || pullT}°F -> Final ${state.plan?.finalTemp || finalT}°F)
 - Prep: ${state.brine} brine (${state.saltPct}% salt), Enhancers: ${state.enhancers.join(', ') || 'None'}
 - Appliance: ${state.appliance} (${state.appliance === 'Gas Grill' ? state.grillZone : state.appliance === 'Breville Joule' ? state.brevilleMode : state.appliance === 'Sous Vide' ? 'Sear: ' + state.sousVideSear : 'Convection'})

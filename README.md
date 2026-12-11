@@ -1,11 +1,10 @@
-# Chef at Homies (iPhone PWA v4)
+# Chef at Homies (iPhone PWA v6)
 
-## What's New in v4
-- **Renamed to Chef at Homies** across manifest, iOS Home Screen title, and header.
-- **iOS Home Screen Notifications:** Tap **Alerts** in the header (when launched from your iPhone Home Screen) to enable native iOS notifications for:
-  - Step timer completion + automatic preview of the next step.
-  - Approaching pull temperature (within 5°F) and PULL NOW alerts in Stage 04.
-- **Preserves Existing Data:** Uses the same `localStorage` keys so your Gemini API key, custom cuts, and saved recipes stay intact.
+## What's New in v6
+- **Automatic Photo Analysis:** Uploading a photo in Stage 01 automatically runs Gemini Vision to extract **Marbling**, **Fat Cap / Trim**, **Geometry / Taper**, and **Estimated Thickness**, auto-filling the visual notes and selecting the optimal doneness level without manual typing.
+- **Structured Visual Readout:** Displays extracted visual metrics (Marbling, Fat Cap, Geometry) directly beneath the photos. The text box remains available only as an optional override for details invisible to a camera (e.g., blade-tenderized steaks or sourcing).
 
-## Important iOS Notification Constraint
-iOS requires the app to be **added to your Home Screen** before notification permissions are available. Because GitHub Pages is static (no backend push server), iOS suspends JavaScript timers if the phone locks or the app is backgrounded—use **Screen Awake: ON** in Stage 04 during active cooks, and rely on the CHEF iQ app for locked-screen temperature push alerts.
+## Update Steps
+1. Upload all 7 files (`index.html`, `manifest.json`, `sw.js`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `README.md`) to your GitHub repository root, replacing previous files.
+2. Wait ~60 seconds for GitHub Pages to redeploy.
+3. Open your GitHub Pages URL in Safari and pull down to refresh once so the `v6` Service Worker activates.
