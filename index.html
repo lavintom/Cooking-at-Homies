@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Mise & Temp" />
+  <meta name="apple-mobile-web-app-title" content="Chef at Homies" />
   <meta name="theme-color" content="#0A0A0C" />
-  <title>Mise &amp; Temp</title>
+  <title>Chef at Homies</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
@@ -85,10 +85,30 @@
     .chart-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
     .log-list { max-height: 180px; overflow-y: auto; margin-top: 8px; }
     .log-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(13, 14, 18, 0.95); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--border); padding: 6px 8px calc(6px + var(--safe-bottom)); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-    .nav-btn { background: transparent; border: none; color: var(--muted); padding: 7px 4px; border-radius: 9px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; }
-    .nav-btn .num { font-family: var(--mono); font-size: 11px; font-weight: 700; } .nav-btn .lbl { font-size: 11px; font-weight: 600; }
+
+    /* Stage 05: Chef Chat */
+    .chat-feed { display: flex; flex-direction: column; gap: 10px; min-height: 220px; max-height: 52vh; overflow-y: auto; padding-right: 2px; }
+    .msg { max-width: 90%; padding: 11px 13px; border-radius: 12px; font-size: 14px; line-height: 1.48; word-break: break-word; }
+    .msg-user { align-self: flex-end; background: var(--surface-2); border: 1px solid var(--border-hi); color: var(--text); border-bottom-right-radius: 4px; }
+    .msg-ai { align-self: flex-start; background: var(--bg); border: 1px solid var(--border); color: #E2E6F0; border-bottom-left-radius: 4px; }
+    .msg-ai strong { color: #FFFFFF; }
+    .msg-meta { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .msg-media-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .msg-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-hi); }
+    .media-badge { font-family: var(--mono); font-size: 11px; background: var(--info-soft); color: #9CCBFF; border: 1px solid rgba(77,163,255,0.4); padding: 4px 8px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; }
+    .chat-attach-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .attach-chip { position: relative; background: var(--bg); border: 1px solid var(--border-hi); border-radius: 8px; padding: 4px 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+    .attach-chip img { width: 32px; height: 32px; border-radius: 5px; object-fit: cover; }
+    .attach-chip button { background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 0 2px; }
+    .quick-q { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 7px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .quick-q:active { border-color: var(--accent); color: var(--text); }
+
+    /* Bottom Navigation (5 tabs) */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(13, 14, 18, 0.96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--border); padding: 6px 6px calc(6px + var(--safe-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+    .nav-btn { background: transparent; border: none; color: var(--muted); padding: 7px 2px; border-radius: 9px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; }
+    .nav-btn .num { font-family: var(--mono); font-size: 10px; font-weight: 700; } .nav-btn .lbl { font-size: 11px; font-weight: 600; }
     .nav-btn.active { background: var(--surface-2); color: var(--text); } .nav-btn.active .num { color: var(--accent); }
+
     .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.72); display: none; align-items: flex-end; justify-content: center; }
     .modal-backdrop.open { display: flex; }
     .modal-sheet { width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: var(--surface); border-top: 1px solid var(--border-hi); border-radius: 18px 18px 0 0; padding: 16px 16px calc(22px + var(--safe-bottom)); }
@@ -106,14 +126,17 @@
 
 <header class="topbar">
   <div class="brand">
-    <img src="./icon-192.png" alt="Mise &amp; Temp" />
-    <span class="brand-title">Mise &amp; Temp</span>
+    <img src="./icon-192.png" alt="Chef at Homies" />
+    <span class="brand-title">Chef at Homies</span>
   </div>
   <div class="top-actions">
-    <span id="netBadge" class="pill-btn" style="cursor:default;">
+    <span id="netBadge" class="pill-btn" style="cursor:default;padding:7px 8px;">
       <span id="netDot" class="dot dot-ok"></span>
-      <span id="netText">ONLINE</span>
     </span>
+    <button class="pill-btn" id="notifBtn" onclick="enableNotifications()">
+      <span id="notifDot" class="dot dot-off"></span>
+      Alerts
+    </button>
     <button class="pill-btn" onclick="openSavedModal()">Saved (<span id="savedCount">0</span>)</button>
     <button class="pill-btn" onclick="openApiModal()">
       <span id="apiDot" class="dot dot-warn"></span>
@@ -125,6 +148,7 @@
 <div class="context-strip" id="contextStrip"></div>
 
 <main>
+  <!-- STAGE 01: SPECS -->
   <section id="stage-1" class="stage active">
     <div class="card">
       <div class="section-label"><span>01 / Protein</span></div>
@@ -191,6 +215,7 @@
     <button class="btn btn-primary" onclick="goStage(2)">Next: Brine &amp; Season &rarr;</button>
   </section>
 
+  <!-- STAGE 02: BRINE -->
   <section id="stage-2" class="stage">
     <div class="card">
       <div class="section-label"><span>02 / Preparation Method</span></div>
@@ -218,6 +243,7 @@
     <button class="btn btn-primary" onclick="goStage(3)">Next: Method &amp; Plan &rarr;</button>
   </section>
 
+  <!-- STAGE 03: METHOD -->
   <section id="stage-3" class="stage">
     <div id="connBanner" class="banner banner-ble"></div>
     <div class="card">
@@ -257,9 +283,13 @@
       <div id="planSteps"></div>
     </div>
 
-    <button class="btn btn-secondary" onclick="goStage(4)">Open Live Cook Tracker &rarr;</button>
+    <div class="grid-2">
+      <button class="btn btn-secondary" onclick="goStage(4)">Live Tracker &rarr;</button>
+      <button class="btn btn-secondary" onclick="goStage(5)">Ask Chef AI &rarr;</button>
+    </div>
   </section>
 
+  <!-- STAGE 04: LIVE -->
   <section id="stage-4" class="stage">
     <div id="liveConnBanner" class="banner banner-ble"></div>
     <div id="pullAlertBanner" class="banner banner-alert" style="display:none;"></div>
@@ -310,6 +340,43 @@
       <div class="section-label"><span>Real-Time AI Dynamics</span></div>
       <button id="evalDynamicsBtn" class="btn btn-secondary" onclick="evaluateLiveDynamics()">Evaluate Live Dynamics (AI)</button>
       <div id="dynamicsOutput" style="margin-top:10px;font-size:13px;color:#CFD4DF;word-break:break-word;"></div>
+      <div class="divider"></div>
+      <button class="btn btn-ghost" onclick="goStage(5)">Upload Photo / Video &amp; Ask Chef AI &rarr;</button>
+    </div>
+  </section>
+
+  <!-- STAGE 05: INTERACTIVE GEMINI CHEF (PHOTO + VIDEO + Q&A) -->
+  <section id="stage-5" class="stage">
+    <div class="card" style="padding-bottom:12px;">
+      <div class="section-label">
+        <span>05 / Ask Gemini Chef (Live Context)</span>
+        <button class="pill-btn" style="padding:4px 9px;min-height:28px;font-size:11px;" onclick="clearChefChat()">Clear Chat</button>
+      </div>
+      <div class="muted-note" style="margin-top:0;margin-bottom:10px;" id="chefContextNote"></div>
+      <div id="chatFeed" class="chat-feed"></div>
+    </div>
+
+    <div class="card">
+      <div class="h-scroll" style="margin-bottom:10px;">
+        <button class="quick-q" onclick="useQuickQuestion('Evaluate the crust and doneness in this photo/video. Should I pull or flip now?')">Check crust &amp; pull?</button>
+        <button class="quick-q" onclick="useQuickQuestion('My grill is running hotter than planned. How should I adjust zones and pull temp?')">Running too hot</button>
+        <button class="quick-q" onclick="useQuickQuestion('Should I baste with butter/herbs now or wait until resting?')">Baste timing?</button>
+        <button class="quick-q" onclick="useQuickQuestion('What pan sauce or quick finishing garnish pairs best with this cut?')">Finishing sauce?</button>
+      </div>
+
+      <div id="chatAttachStrip" class="chat-attach-strip"></div>
+
+      <input type="file" id="chatMediaInput" accept="image/*,video/*" multiple style="display:none;" onchange="handleChatMedia(event)" />
+
+      <div class="row" style="margin-bottom:8px;">
+        <button class="btn btn-secondary btn-sm" style="flex:1;min-height:42px;" onclick="document.getElementById('chatMediaInput').click()">+ Photo or Short Video</button>
+      </div>
+
+      <div class="row" style="align-items:flex-end;">
+        <textarea id="chatInput" rows="2" placeholder="Ask Gemini Chef anything or attach a photo/video of your cook..." style="min-height:48px;resize:none;"></textarea>
+        <button id="chatSendBtn" class="btn btn-primary btn-sm" style="min-height:48px;padding:0 16px;flex-shrink:0;" onclick="sendChefChat()">Send</button>
+      </div>
+      <div id="chatStatusNote" class="muted-note"></div>
     </div>
   </section>
 </main>
@@ -319,6 +386,7 @@
   <button class="nav-btn" data-stage="2" onclick="goStage(2)"><span class="num">02</span><span class="lbl">Brine</span></button>
   <button class="nav-btn" data-stage="3" onclick="goStage(3)"><span class="num">03</span><span class="lbl">Method</span></button>
   <button class="nav-btn" data-stage="4" onclick="goStage(4)"><span class="num">04</span><span class="lbl">Live</span></button>
+  <button class="nav-btn" data-stage="5" onclick="goStage(5)"><span class="num">05</span><span class="lbl">Chef</span></button>
 </nav>
 
 <!-- API SETTINGS MODAL -->
@@ -519,9 +587,11 @@ let state = {
   brevilleMode: 'Convection Roast', sousVideSear: 'Cast Iron Skillet',
   useProbe: true, burgerPreset: 'lemon-dill-turkey',
   burgerAddins: ['2% Cottage Cheese', 'Crumbled Feta', 'Lacinato Kale', 'Fresh Dill & Lemon Zest', 'Shallot / Garlic'],
-  photos: [], plan: null, cookLog: [], timers: {}
+  photos: [], plan: null, cookLog: [], timers: {},
+  chefChat: [] // { role: 'user'|'model', text, mediaLabels: [], ts }
 };
 
+let pendingChatMedia = []; // { type: 'image'|'video-raw'|'video-frames', label, preview, parts: [{inlineData:...}] }
 let customCuts = {};
 let savedRecipes = [];
 let wakeLock = null;
@@ -533,11 +603,18 @@ function loadStorage() {
     const s = localStorage.getItem('mise_saved_recipes'); if (s) savedRecipes = JSON.parse(s);
     const st = localStorage.getItem('mise_active_state');
     if (st) state = { ...state, ...JSON.parse(st), photos: [] };
+    if (!Array.isArray(state.chefChat)) state.chefChat = [];
   } catch (e) {}
 }
 
 function saveState() {
-  try { localStorage.setItem('mise_active_state', JSON.stringify({ ...state, photos: [] })); } catch (e) {}
+  try {
+    // Store chat text history (max 24 messages) without heavy base64 previews
+    const compactChat = (state.chefChat || []).slice(-24).map(m => ({
+      role: m.role, text: m.text, mediaLabels: m.mediaLabels || [], ts: m.ts
+    }));
+    localStorage.setItem('mise_active_state', JSON.stringify({ ...state, photos: [], chefChat: compactChat }));
+  } catch (e) {}
 }
 
 function getAllCuts(protein) { return [...(DEFAULT_CUTS[protein] || []), ...(customCuts[protein] || [])]; }
@@ -593,12 +670,67 @@ function chime() {
 function updateStatusBadges() {
   const online = navigator.onLine;
   document.getElementById('netDot').className = 'dot ' + (online ? 'dot-ok' : 'dot-off');
-  document.getElementById('netText').textContent = online ? 'ONLINE' : 'OFFLINE';
   const hasKey = !!(localStorage.getItem('mise_gemini_key') || '').trim();
   document.getElementById('apiDot').className = 'dot ' + (hasKey ? 'dot-ok' : 'dot-warn');
+  const nDot = document.getElementById('notifDot');
+  if (nDot) {
+    if ('Notification' in window && Notification.permission === 'granted') nDot.className = 'dot dot-ok';
+    else if ('Notification' in window && Notification.permission === 'denied') nDot.className = 'dot dot-warn';
+    else nDot.className = 'dot dot-off';
+  }
   document.getElementById('genAiBtn').disabled = !online;
   document.getElementById('evalDynamicsBtn').disabled = !online;
+  document.getElementById('chatSendBtn').disabled = !online;
   document.getElementById('savedCount').textContent = savedRecipes.length;
+}
+
+async function enableNotifications() {
+  if (!('Notification' in window)) {
+    toast('Add to iPhone Home Screen first to enable iOS notifications');
+    return;
+  }
+  if (Notification.permission === 'granted') {
+    await sendAppNotification('Chef at Homies Alerts Active', 'Step timers, next-step cues, and pull temperature alerts are enabled.', 'test-alert');
+    toast('Alerts active — test sent');
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    toast('Notifications blocked — enable in iPhone Settings > Chef at Homies');
+    return;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    updateStatusBadges();
+    if (perm === 'granted') {
+      chime();
+      await sendAppNotification('Chef at Homies Alerts Enabled', 'You will be notified for timers, subsequent steps, and pull temps.', 'welcome-alert');
+      toast('Notifications enabled');
+    } else {
+      toast('Notifications not granted');
+    }
+  } catch (e) {
+    toast('Could not request notifications');
+  }
+}
+
+async function sendAppNotification(title, body, tag = 'chef-alert') {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, {
+          body,
+          icon: './icon-192.png',
+          badge: './icon-192.png',
+          tag,
+          renotify: true
+        });
+        return;
+      }
+    }
+    new Notification(title, { body, icon: './icon-192.png', tag });
+  } catch (e) {}
 }
 window.addEventListener('online', updateStatusBadges);
 window.addEventListener('offline', updateStatusBadges);
@@ -868,7 +1000,7 @@ function generateOfflinePlan() {
   saveState(); renderPlanCard(); toast('Offline plan ready');
 }
 
-// Gemini API Helper (v2 — x-goog-api-key header + diagnostics + dynamic model sync)
+// Gemini API Helper
 function getApiConfig() {
   const key = (localStorage.getItem('mise_gemini_key') || '').trim();
   const custom = (localStorage.getItem('mise_gemini_custom_model') || '').trim();
@@ -879,7 +1011,7 @@ function getApiConfig() {
 function diagnoseApiError(status, msg) {
   const m = (msg || '').toLowerCase();
   if (status === 403 || m.includes('unrestricted') || m.includes('referer') || m.includes('permission')) {
-    return `HTTP 403 (${msg}). Fix: In Google Cloud Console > Credentials, restrict this key to "Generative Language API" (required since June 2026) and ensure Website Referrer matches your exact GitHub Pages URL with trailing /*.`;
+    return `HTTP 403 (${msg}). Fix: In Google Cloud Console > Credentials, restrict this key to "Generative Language API" and ensure Website Referrer matches your GitHub Pages URL with trailing /*.`;
   }
   if (status === 404 || m.includes('not found')) {
     return `HTTP 404 (${msg}). Fix: Tap API > "Sync Models from Key" to select a model enabled on your project.`;
@@ -893,7 +1025,7 @@ function diagnoseApiError(status, msg) {
   return `HTTP ${status}: ${msg || 'Unknown API error'}`;
 }
 
-async function callGemini(parts, expectJson = false) {
+async function callGeminiContents(contents, expectJson = false, systemInstructionText = null) {
   const { key, model } = getApiConfig();
   if (!key) {
     openApiModal();
@@ -902,9 +1034,12 @@ async function callGemini(parts, expectJson = false) {
   const cleanModel = model.replace(/^models\//, '');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
   const body = {
-    contents: [{ role: 'user', parts }],
-    generationConfig: expectJson ? { responseMimeType: 'application/json', temperature: 0.3 } : { temperature: 0.4 }
+    contents,
+    generationConfig: expectJson ? { responseMimeType: 'application/json', temperature: 0.3 } : { temperature: 0.45 }
   };
+  if (systemInstructionText) {
+    body.systemInstruction = { parts: [{ text: systemInstructionText }] };
+  }
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -916,6 +1051,10 @@ async function callGemini(parts, expectJson = false) {
   const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
   if (!text) throw new Error('Empty response returned by Gemini API.');
   return text;
+}
+
+async function callGemini(parts, expectJson = false) {
+  return callGeminiContents([{ role: 'user', parts }], expectJson);
 }
 
 async function fetchAvailableModels() {
@@ -1024,7 +1163,16 @@ setInterval(() => {
     if (btn) {
       if (rem === 0) {
         btn.className = 'timer-btn done'; btn.textContent = 'DONE — Reset';
-        if (!t.alerted) { t.alerted = true; chime(); toast('Timer complete'); changed = true; }
+        if (!t.alerted) {
+          t.alerted = true; chime(); changed = true;
+          const idx = parseInt(tid.replace('step_', ''), 10);
+          const steps = state.plan?.steps || [];
+          const curTitle = steps[idx]?.title || 'Step';
+          const nextStep = steps[idx + 1];
+          const nextMsg = nextStep ? `Next: ${nextStep.title}` : 'All plan steps complete — check final temp & rest.';
+          toast(`${curTitle} done — ${nextMsg}`);
+          sendAppNotification(`Timer Done: ${curTitle}`, nextMsg, tid);
+        }
       } else { btn.className = 'timer-btn running'; btn.textContent = formatSec(rem) + ' (Tap Pause)'; }
     }
   });
@@ -1076,7 +1224,15 @@ function logCheckpoint() {
   if (isNaN(internal)) { toast('Enter internal temp'); return; }
   state.cookLog.push({ ts: Date.now(), internal, ambient: isNaN(ambient) ? null : ambient });
   saveState();
-  if (internal >= (state.plan?.pullTemp || getTargetTemps().pullT) - 5) chime();
+  const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
+  const finalT = state.plan?.finalTemp || getTargetTemps().finalT;
+  if (internal >= pullT) {
+    chime();
+    sendAppNotification(`PULL NOW: ${state.cut} at ${internal}°F`, `Reached ${pullT}°F pull target. Remove from heat and rest to ${finalT}°F.`, 'temp-pull-now');
+  } else if (internal >= pullT - 5) {
+    chime();
+    sendAppNotification(`Approaching Pull: ${internal}°F`, `${(pullT - internal).toFixed(1)}°F away from ${pullT}°F pull target. Prepare resting board.`, 'temp-approaching');
+  }
   renderLiveStage();
 }
 function clearCookLog() { state.cookLog = []; document.getElementById('dynamicsOutput').textContent = ''; saveState(); renderLiveStage(); }
@@ -1123,6 +1279,249 @@ async function evaluateLiveDynamics() {
   } finally { btn.disabled = !navigator.onLine; btn.textContent = 'Evaluate Live Dynamics (AI)'; }
 }
 
+// STAGE 05: INTERACTIVE GEMINI CHEF (PHOTO + VIDEO + MULTI-TURN Q&A)
+function buildChefSystemPrompt() {
+  const { pullT, finalT } = getTargetTemps();
+  const latest = state.cookLog.length ? state.cookLog[state.cookLog.length - 1] : null;
+  const recentLogs = state.cookLog.slice(-5).map(d =>
+    `${new Date(d.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}: Internal ${d.internal}°F, Ambient ${d.ambient ?? 'N/A'}°F`
+  ).join(' | ');
+
+  return `You are a Michelin-trained executive chef and culinary food scientist acting as the user's live cooking partner on their iPhone.
+Be concise, direct, and actionable (the user is actively cooking). Use short paragraphs or crisp bullets.
+When the user shares a photo or video (or extracted video keyframes) of their protein, grill, oven, or pan:
+- Diagnose surface browning/Maillard progress, fat rendering, moisture/albumin, flare-up/char risk, or probe placement.
+- Give an immediate concrete recommendation (e.g., flip now, move to indirect zone, pull at X°F, tent or leave uncovered).
+
+ACTIVE COOK CONTEXT:
+- Protein: ${state.protein} — ${state.cut}${state.protein === 'Beef' ? ` (USDA ${state.grade})` : ''}
+- Sourcing: ${state.grassFed ? 'Grass-Fed/Pasture-Raised, ' : ''}${state.wildCaught ? 'Wild-Caught, ' : ''}${state.boneIn ? 'Bone-In' : 'Boneless'}
+- Size: ${state.weight} ${state.weightUnit}, ${state.thickness} in thick
+- Target Doneness: ${state.doneness} (Pull ${state.plan?.pullTemp || pullT}°F -> Final ${state.plan?.finalTemp || finalT}°F)
+- Prep: ${state.brine} brine (${state.saltPct}% salt), Enhancers: ${state.enhancers.join(', ') || 'None'}
+- Appliance: ${state.appliance} (${state.appliance === 'Gas Grill' ? state.grillZone : state.appliance === 'Breville Joule' ? state.brevilleMode : state.appliance === 'Sous Vide' ? 'Sear: ' + state.sousVideSear : 'Convection'})
+- Probe Mode: ${state.useProbe ? 'CHEF iQ Wireless Probe' : 'No-Probe Mode'}
+- Active Plan Summary: ${state.plan?.summary || 'None generated yet'}
+- Live Telemetry: ${latest ? recentLogs : 'No checkpoints logged yet'}`;
+}
+
+function escapeHtml(str) {
+  return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function formatChefMarkdown(str) {
+  let s = escapeHtml(str);
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\n/g, '<br/>');
+  return s;
+}
+
+function renderChefStage() {
+  const { pullT, finalT } = getTargetTemps();
+  const latest = state.cookLog.length ? ` · Last probe: ${state.cookLog[state.cookLog.length - 1].internal}°F` : '';
+  document.getElementById('chefContextNote').textContent =
+    `Context synced: ${state.protein} ${state.cut} (${state.weight}${state.weightUnit}, ${state.appliance}, Pull ${state.plan?.pullTemp || pullT}°F → ${finalT}°F${latest})`;
+
+  const feed = document.getElementById('chatFeed');
+  if (!state.chefChat.length) {
+    feed.innerHTML = `<div class="msg msg-ai"><div class="msg-meta">Gemini Chef</div>Ask any question about your ${escapeHtml(state.cut)}, or tap <strong>+ Photo or Short Video</strong> to show me your sear, crust, grill setup, or sliced doneness for immediate feedback.</div>`;
+  } else {
+    feed.innerHTML = state.chefChat.map(m => {
+      const isUser = m.role === 'user';
+      const mediaHtml = (m.mediaLabels && m.mediaLabels.length)
+        ? `<div class="msg-media-row">${m.mediaLabels.map(lbl => `<span class="media-badge">${escapeHtml(lbl)}</span>`).join('')}</div>`
+        : '';
+      return `<div class="msg ${isUser ? 'msg-user' : 'msg-ai'}">
+        <div class="msg-meta">${isUser ? 'You' : 'Gemini Chef'}</div>
+        ${mediaHtml}
+        <div>${isUser ? escapeHtml(m.text).replace(/\n/g, '<br/>') : formatChefMarkdown(m.text)}</div>
+      </div>`;
+    }).join('');
+  }
+  feed.scrollTop = feed.scrollHeight;
+  renderChatAttachStrip();
+}
+
+function renderChatAttachStrip() {
+  const el = document.getElementById('chatAttachStrip');
+  el.innerHTML = pendingChatMedia.map((m, idx) => `
+    <div class="attach-chip">
+      ${m.preview ? `<img src="${m.preview}" />` : ''}
+      <span>${escapeHtml(m.label)}</span>
+      <button onclick="removePendingChatMedia(${idx})">&times;</button>
+    </div>
+  `).join('');
+}
+
+function removePendingChatMedia(idx) {
+  pendingChatMedia.splice(idx, 1);
+  renderChatAttachStrip();
+}
+
+function useQuickQuestion(text) {
+  document.getElementById('chatInput').value = text;
+  document.getElementById('chatInput').focus();
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function extractVideoKeyframes(file, count = 6) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.src = url;
+
+    video.onloadedmetadata = async () => {
+      try {
+        const dur = isFinite(video.duration) && video.duration > 0 ? video.duration : 5;
+        const maxDim = 768;
+        let w = video.videoWidth || 640, h = video.videoHeight || 360;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        const frames = [];
+        for (let i = 0; i < count; i++) {
+          const t = Math.min(dur - 0.05, (dur * (i + 0.5)) / count);
+          await new Promise((resSeek) => {
+            video.onseeked = () => resSeek();
+            video.currentTime = Math.max(0, t);
+          });
+          ctx.drawImage(video, 0, 0, w, h);
+          frames.push(canvas.toDataURL('image/jpeg', 0.72));
+        }
+        URL.revokeObjectURL(url);
+        resolve(frames);
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    video.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not decode video on device.')); };
+  });
+}
+
+async function handleChatMedia(e) {
+  const files = Array.from(e.target.files || []).slice(0, 3);
+  const status = document.getElementById('chatStatusNote');
+  for (const file of files) {
+    if (file.type.startsWith('image/')) {
+      status.textContent = 'Compressing photo...';
+      const dataUrl = await compressImage(file, 960, 0.78);
+      pendingChatMedia.push({
+        type: 'image',
+        label: 'Photo',
+        preview: dataUrl,
+        parts: [{ inlineData: { mimeType: 'image/jpeg', data: dataUrl.split(',')[1] } }]
+      });
+    } else if (file.type.startsWith('video/')) {
+      const mb = file.size / (1024 * 1024);
+      if (mb <= 11.5) {
+        status.textContent = `Encoding video (${mb.toFixed(1)} MB)...`;
+        const b64 = await fileToBase64(file);
+        let preview = null;
+        try { const f1 = await extractVideoKeyframes(file, 1); preview = f1[0]; } catch (e) {}
+        pendingChatMedia.push({
+          type: 'video-raw',
+          label: `Video (${mb.toFixed(1)} MB)`,
+          preview,
+          parts: [{ inlineData: { mimeType: file.type || 'video/mp4', data: b64 } }]
+        });
+      } else {
+        status.textContent = `Video is ${mb.toFixed(1)} MB — extracting 6 keyframes for fast mobile upload...`;
+        try {
+          const frames = await extractVideoKeyframes(file, 6);
+          pendingChatMedia.push({
+            type: 'video-frames',
+            label: `Video (6 frames)`,
+            preview: frames[0],
+            parts: [
+              { text: '[Note: 6 sequential keyframes extracted from the user\'s live cooking video clip]' },
+              ...frames.map(f => ({ inlineData: { mimeType: 'image/jpeg', data: f.split(',')[1] } }))
+            ]
+          });
+        } catch (err) {
+          toast('Video too large to decode — try a shorter clip (<10s) or photo');
+        }
+      }
+    }
+  }
+  status.textContent = '';
+  e.target.value = '';
+  renderChatAttachStrip();
+}
+
+async function sendChefChat() {
+  if (!navigator.onLine) { toast('Offline — requires Wi-Fi or cellular'); return; }
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text && pendingChatMedia.length === 0) return;
+
+  const userText = text || 'Please evaluate this photo/video and give me real-time cooking recommendations.';
+  const attached = [...pendingChatMedia];
+  const mediaLabels = attached.map(a => a.label);
+
+  // Build multi-turn history (last 8 text turns + current multimodal turn)
+  const historyContents = state.chefChat.slice(-8).map(m => ({
+    role: m.role === 'user' ? 'user' : 'model',
+    parts: [{ text: m.text }]
+  }));
+
+  const currentParts = [{ text: userText }];
+  for (const m of attached) {
+    for (const p of m.parts) currentParts.push(p);
+  }
+  historyContents.push({ role: 'user', parts: currentParts });
+
+  // Optimistic UI update
+  state.chefChat.push({ role: 'user', text: userText, mediaLabels, ts: Date.now() });
+  pendingChatMedia = [];
+  input.value = '';
+  saveState();
+  renderChefStage();
+
+  const btn = document.getElementById('chatSendBtn');
+  const status = document.getElementById('chatStatusNote');
+  btn.disabled = true; btn.textContent = '...';
+  status.textContent = attached.length ? 'Uploading media & consulting Gemini Chef...' : 'Consulting Gemini Chef...';
+
+  try {
+    const reply = await callGeminiContents(historyContents, false, buildChefSystemPrompt());
+    state.chefChat.push({ role: 'model', text: reply, mediaLabels: [], ts: Date.now() });
+    saveState();
+    renderChefStage();
+  } catch (err) {
+    state.chefChat.push({ role: 'model', text: `Error: ${err.message}`, mediaLabels: [], ts: Date.now() });
+    saveState();
+    renderChefStage();
+  } finally {
+    btn.disabled = !navigator.onLine; btn.textContent = 'Send';
+    status.textContent = '';
+  }
+}
+
+function clearChefChat() {
+  state.chefChat = [];
+  pendingChatMedia = [];
+  saveState();
+  renderChefStage();
+  toast('Chat cleared');
+}
+
+// Modals
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
@@ -1179,7 +1578,7 @@ async function runAiAddCut() {
 function openSaveModal() { document.getElementById('saveTitleInput').value = `${state.protein} ${state.cut} (${state.appliance})`; document.getElementById('saveNotesInput').value = ''; openModal('saveModal'); }
 function confirmSaveRecipe() {
   const title = document.getElementById('saveTitleInput').value.trim() || `${state.protein} ${state.cut}`, notes = document.getElementById('saveNotesInput').value.trim();
-  savedRecipes.unshift({ id: Date.now(), title, notes, savedAt: new Date().toLocaleDateString(), protein: state.protein, data: { ...state, photos: [], timers: {}, cookLog: [] } });
+  savedRecipes.unshift({ id: Date.now(), title, notes, savedAt: new Date().toLocaleDateString(), protein: state.protein, data: { ...state, photos: [], timers: {}, cookLog: [], chefChat: [] } });
   localStorage.setItem('mise_saved_recipes', JSON.stringify(savedRecipes));
   updateStatusBadges(); closeModal('saveModal'); toast('Recipe saved');
 }
@@ -1190,9 +1589,9 @@ function renderSavedList() {
   const el = document.getElementById('savedList');
   if (!list.length) { el.innerHTML = '<div class="muted-note">No saved recipes yet.</div>'; return; }
   el.innerHTML = list.map(r => `<div class="card" style="padding:11px;margin-bottom:8px;">
-    <div style="font-weight:700;font-size:14px;">${r.title}</div>
+    <div style="font-weight:700;font-size:14px;">${escapeHtml(r.title)}</div>
     <div class="muted-note">${r.savedAt} &middot; ${r.data.weight}${r.data.weightUnit} &middot; ${r.data.appliance}</div>
-    ${r.notes ? `<div style="font-size:12px;margin-top:4px;color:#CFD4DF;">${r.notes}</div>` : ''}
+    ${r.notes ? `<div style="font-size:12px;margin-top:4px;color:#CFD4DF;">${escapeHtml(r.notes)}</div>` : ''}
     <div class="row" style="margin-top:8px;"><button class="btn btn-secondary btn-sm" onclick="loadSavedRecipe(${r.id})">Load</button><button class="btn btn-ghost btn-sm" onclick="deleteSavedRecipe(${r.id})">Delete</button></div></div>`).join('');
 }
 function loadSavedRecipe(id) { const r = savedRecipes.find(x => x.id === id); if (!r) return; state = { ...state, ...r.data, photos: [] }; saveState(); closeModal('savedModal'); goStage(3); toast('Loaded ' + r.title); }
@@ -1200,7 +1599,7 @@ function deleteSavedRecipe(id) { savedRecipes = savedRecipes.filter(x => x.id !=
 function exportRecipesJson() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ savedRecipes, customCuts }, null, 2)], { type: 'application/json' }));
-  a.download = 'mise-and-temp-backup.json'; a.click();
+  a.download = 'chef-at-homies-backup.json'; a.click();
 }
 function importRecipesJson(e) {
   const file = e.target.files[0]; if (!file) return;
@@ -1223,7 +1622,7 @@ function renderContextStrip() {
 }
 function renderAll() {
   renderContextStrip(); renderProteinTabs(); renderCutChips(); renderSourcingAndSpecs();
-  renderPhotos(); renderBrineStage(); renderMethodStage(); renderLiveStage(); updateStatusBadges();
+  renderPhotos(); renderBrineStage(); renderMethodStage(); renderLiveStage(); renderChefStage(); updateStatusBadges();
 }
 loadStorage();
 goStage(state.stage || 1);

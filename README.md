@@ -1,11 +1,11 @@
-# Mise & Temp (iPhone PWA v2)
+# Chef at Homies (iPhone PWA v4)
 
-## GitHub Pages Deployment
-1. Upload all 7 files (`index.html`, `manifest.json`, `sw.js`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `README.md`) to your GitHub repository root, replacing older files.
-2. Wait ~60 seconds for GitHub Pages to redeploy.
-3. On iPhone, close and reopen the app (or refresh once in Safari) so the `v2` Service Worker loads.
+## What's New in v4
+- **Renamed to Chef at Homies** across manifest, iOS Home Screen title, and header.
+- **iOS Home Screen Notifications:** Tap **Alerts** in the header (when launched from your iPhone Home Screen) to enable native iOS notifications for:
+  - Step timer completion + automatic preview of the next step.
+  - Approaching pull temperature (within 5°F) and PULL NOW alerts in Stage 04.
+- **Preserves Existing Data:** Uses the same `localStorage` keys so your Gemini API key, custom cuts, and saved recipes stay intact.
 
-## Google AI Studio Key Requirements
-1. In Google Cloud Console > APIs & Services > Credentials, restrict your API key to **Generative Language API** (`generativelanguage.googleapis.com`). Unrestricted keys are blocked by the Gemini API.
-2. Under Application restrictions > Websites, add `https://<your-username>.github.io/*`.
-3. Open **Mise & Temp** > tap **API** > paste key > tap **Sync Models from Key** > tap **Save & Test Key**.
+## Important iOS Notification Constraint
+iOS requires the app to be **added to your Home Screen** before notification permissions are available. Because GitHub Pages is static (no backend push server), iOS suspends JavaScript timers if the phone locks or the app is backgrounded—use **Screen Awake: ON** in Stage 04 during active cooks, and rely on the CHEF iQ app for locked-screen temperature push alerts.

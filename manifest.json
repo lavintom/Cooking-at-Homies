@@ -1,7 +1,7 @@
 {
-  "name": "Mise & Temp",
-  "short_name": "Mise & Temp",
-  "description": "Precision protein preparation, brining math, and CHEF iQ cook companion for iPhone.",
+  "name": "Chef at Homies",
+  "short_name": "Chef at Homies",
+  "description": "Precision protein preparation, brining math, live cook tracking, notifications, and multimodal Gemini Chef assistant for iPhone.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
