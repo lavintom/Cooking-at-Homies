@@ -30,9 +30,9 @@
     .topbar { position: sticky; top: 0; z-index: 40; background: rgba(10, 10, 12, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); padding: calc(var(--safe-top) + 10px) 14px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .brand img { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border-hi); flex-shrink: 0; }
-    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-weight: 700; font-size: 13px; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
     .top-actions { display: flex; align-items: center; gap: 6px; }
-    .pill-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 600; padding: 7px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; min-height: 34px; }
+    .pill-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-size: 11px; font-weight: 600; padding: 6px 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; min-height: 32px; white-space: nowrap; flex-shrink: 0; }
     .pill-btn:active { opacity: 0.75; }
     .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
     .dot-ok { background: var(--ok); } .dot-warn { background: var(--warn); } .dot-off { background: var(--muted); }
@@ -73,6 +73,12 @@
     .vis-row { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; display: flex; justify-content: space-between; gap: 10px; }
     .vis-key { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); flex-shrink: 0; padding-top: 2px; }
     .vis-val { color: var(--text); text-align: right; }
+    .dyn-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 10px; }
+    .dyn-action { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 9px; padding: 10px 11px; }
+    .dyn-action-lbl { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 700; }
+    .dyn-action-val { font-size: 14px; font-weight: 700; color: var(--text); margin-top: 2px; }
+    .dyn-photo-yes { background: var(--warn-soft); border: 1px solid rgba(240, 168, 48, 0.45); border-radius: 9px; padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .dyn-photo-no { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; display: flex; justify-content: space-between; gap: 10px; }
     .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
     .metric-label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .metric-val { font-family: var(--mono); font-size: 19px; font-weight: 700; margin-top: 3px; }
@@ -92,9 +98,19 @@
     .timer-btn { margin-top: 7px; background: var(--surface-2); border: 1px solid var(--border-hi); color: var(--text); font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 7px 11px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .timer-btn.running { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
     .timer-btn.done { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
-    .stepper-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
-    .step-key { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 4px; font-family: var(--mono); font-size: 13px; font-weight: 700; cursor: pointer; min-height: 42px; }
-    .step-key:active { background: var(--border-hi); }
+    .timer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 7px; }
+    .timer-row .timer-btn { margin-top: 0; }
+    .timer-adj { background: var(--bg); border: 1px solid var(--border); color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 6px 8px; border-radius: 7px; cursor: pointer; min-height: 32px; }
+    .timer-adj:active { background: var(--surface-2); color: var(--text); border-color: var(--border-hi); }
+    .sync-tag { font-family: var(--mono); font-size: 10px; padding: 2px 6px; border-radius: 5px; background: var(--ok-soft); color: var(--ok); text-transform: uppercase; letter-spacing: 0.04em; }
+    .live-timer-bar { margin-top: 10px; background: var(--bg); border: 1px solid var(--border-hi); border-radius: 9px; padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+    .live-timer-bar:active { opacity: 0.8; }
+    .live-timer-clock { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--accent); }
+    .cp-prompt { border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--border-hi); background: var(--bg); }
+    .cp-prompt.due { border-color: var(--accent); background: var(--accent-soft); }
+    .cp-prompt-clock { font-family: var(--mono); font-size: 15px; font-weight: 700; flex-shrink: 0; }
+    .nav-btn { position: relative; }
+    .nav-due-dot { position: absolute; top: 6px; right: 16px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: none; }
     .chart-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
     .log-list { max-height: 180px; overflow-y: auto; margin-top: 8px; }
     .log-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
@@ -245,16 +261,30 @@
   <!-- STAGE 02: BRINE -->
   <section id="stage-2" class="stage">
     <div class="card">
-      <div class="section-label"><span>02 / Preparation Method</span></div>
+      <div class="section-label">
+        <span>02 / Preparation Method</span>
+        <button class="pill-btn" style="padding:3px 9px;min-height:26px;font-size:11px;border-color:var(--ok);color:var(--ok);" onclick="applyProteinPrepDefault(state.protein, true)">Reset Chef Default</button>
+      </div>
+      <div id="prepRecNote" class="rec-box" style="margin-top:0;margin-bottom:10px;"></div>
       <div class="segmented" id="brineSeg">
         <button class="seg-btn active" data-brine="dry" onclick="setBrine('dry')">Dry Brine</button>
         <button class="seg-btn" data-brine="wet" onclick="setBrine('wet')">Wet Brine</button>
         <button class="seg-btn" data-brine="marinade" onclick="setBrine('marinade')">Marinade</button>
         <button class="seg-btn" data-brine="immediate" onclick="setBrine('immediate')">Immediate</button>
       </div>
+      <div style="margin-top:12px;">
+        <label class="field-label">Salt Type (Density Calibration)</label>
+        <select id="saltTypeSelect" onchange="setSaltType(this.value)">
+          <option value="kirkland-fine">Kirkland Pink Salt — Fine (5.8 g/tsp) [Default]</option>
+          <option value="kirkland-coarse">Kirkland Pink Salt — Grinder / Coarse (5.2 g/tsp)</option>
+          <option value="diamond">Diamond Crystal Kosher (2.8 g/tsp)</option>
+          <option value="morton">Morton Kosher (4.8 g/tsp)</option>
+        </select>
+      </div>
       <div id="drySaltControl" style="margin-top:12px;">
-        <label class="field-label">Equilibrium Salt Concentration: <strong id="saltPctLabel">1.25%</strong></label>
-        <input type="range" id="saltPctRange" min="0.75" max="1.75" step="0.05" value="1.25" style="width:100%;" oninput="updateBrineMath()" />
+        <label class="field-label">Equilibrium Salt Concentration: <strong id="saltPctLabel">0.80%</strong> <span style="color:var(--muted);">(Safe target: 0.65&ndash;0.85%)</span></label>
+        <input type="range" id="saltPctRange" min="0.50" max="1.15" step="0.05" value="0.80" style="width:100%;" oninput="updateBrineMath()" />
+        <div id="saltWarnBox" class="banner banner-ble" style="display:none;margin-top:8px;margin-bottom:0;font-size:12px;"></div>
       </div>
     </div>
     <div class="card">
@@ -264,7 +294,16 @@
       <div id="brineGuidance" style="font-size:13px;color:#CFD4DF;"></div>
     </div>
     <div class="card">
-      <div class="section-label"><span>Crust &amp; Surface Enhancers</span></div>
+      <div class="section-label"><span>Spices &amp; Aromatics</span></div>
+      <div class="row-wrap" id="spiceToggles" style="margin-bottom:10px;"></div>
+      <div class="divider"></div>
+      <div class="section-label"><span>Oils &amp; Butters (Maillard &amp; Basting)</span></div>
+      <div class="row-wrap" id="fatToggles" style="margin-bottom:10px;"></div>
+      <label class="field-label">Custom Spices, Herbs, or Fats (Optional)</label>
+      <input type="text" id="customSeasoningInput" placeholder="e.g. Za'atar, smoked paprika, tallow, crushed fennel..." oninput="updateCustomSeasoning()" />
+    </div>
+    <div class="card">
+      <div class="section-label"><span>Maillard Crust Enhancers</span></div>
       <div class="row-wrap" id="enhancerToggles"></div>
     </div>
     <button class="btn btn-primary" onclick="goStage(3)">Next: Method &amp; Plan &rarr;</button>
@@ -326,32 +365,22 @@
         <span>04 / Live Checkpoint Logger</span>
         <button id="wakeBtn" class="pill-btn" style="padding:4px 10px;min-height:28px;font-size:11px;" onclick="toggleWakeLock()">Screen Awake: OFF</button>
       </div>
+      <div id="checkpointPromptBar" class="cp-prompt" style="display:none;"></div>
       <div class="grid-2" style="margin-bottom:10px;">
         <div>
           <label class="field-label">Internal Temp (&deg;F)</label>
           <input type="number" id="liveInternal" inputmode="decimal" placeholder="e.g. 92" />
-          <div class="stepper-row">
-            <button class="step-key" onclick="bumpTemp('liveInternal',-5)">-5</button>
-            <button class="step-key" onclick="bumpTemp('liveInternal',-1)">-1</button>
-            <button class="step-key" onclick="bumpTemp('liveInternal',1)">+1</button>
-            <button class="step-key" onclick="bumpTemp('liveInternal',5)">+5</button>
-          </div>
         </div>
         <div>
           <label class="field-label">Ambient Temp (&deg;F)</label>
           <input type="number" id="liveAmbient" inputmode="decimal" placeholder="e.g. 425" />
-          <div class="stepper-row">
-            <button class="step-key" onclick="bumpTemp('liveAmbient',-25)">-25</button>
-            <button class="step-key" onclick="bumpTemp('liveAmbient',-5)">-5</button>
-            <button class="step-key" onclick="bumpTemp('liveAmbient',5)">+5</button>
-            <button class="step-key" onclick="bumpTemp('liveAmbient',25)">+25</button>
-          </div>
         </div>
       </div>
       <div class="row">
         <button class="btn btn-primary" onclick="logCheckpoint()">+ Log Checkpoint</button>
         <button class="btn btn-ghost btn-sm" style="min-height:48px;" onclick="clearCookLog()">Reset</button>
       </div>
+      <div id="liveMethodTimerBar" class="live-timer-bar" style="display:none;" onclick="goStage(3)"></div>
     </div>
 
     <div class="card">
@@ -364,11 +393,12 @@
     </div>
 
     <div class="card">
-      <div class="section-label"><span>Real-Time AI Dynamics</span></div>
-      <button id="evalDynamicsBtn" class="btn btn-secondary" onclick="evaluateLiveDynamics()">Evaluate Live Dynamics (AI)</button>
-      <div id="dynamicsOutput" style="margin-top:10px;font-size:13px;color:#CFD4DF;word-break:break-word;"></div>
-      <div class="divider"></div>
-      <button class="btn btn-ghost" onclick="goStage(5)">Upload Photo / Video &amp; Ask Chef AI &rarr;</button>
+      <div class="section-label">
+        <span>AI Dynamics</span>
+        <button id="autoAiBtn" class="pill-btn" style="padding:4px 9px;min-height:26px;font-size:11px;" onclick="toggleAutoAi()">Auto-AI: ON</button>
+      </div>
+      <button id="evalDynamicsBtn" class="btn btn-secondary" onclick="evaluateLiveDynamics()">Get Directives</button>
+      <div id="dynamicsOutput"></div>
     </div>
   </section>
 
@@ -412,7 +442,7 @@
   <button class="nav-btn active" data-stage="1" onclick="goStage(1)"><span class="num">01</span><span class="lbl">Specs</span></button>
   <button class="nav-btn" data-stage="2" onclick="goStage(2)"><span class="num">02</span><span class="lbl">Brine</span></button>
   <button class="nav-btn" data-stage="3" onclick="goStage(3)"><span class="num">03</span><span class="lbl">Method</span></button>
-  <button class="nav-btn" data-stage="4" onclick="goStage(4)"><span class="num">04</span><span class="lbl">Live</span></button>
+  <button class="nav-btn" data-stage="4" onclick="goStage(4)"><span id="liveDueDot" class="nav-due-dot"></span><span class="num">04</span><span class="lbl">Live</span></button>
   <button class="nav-btn" data-stage="5" onclick="goStage(5)"><span class="num">05</span><span class="lbl">Chef</span></button>
 </nav>
 
@@ -611,16 +641,85 @@ const APPLIANCES = [
   { id: 'Sous Vide', label: 'Sous Vide', sub: 'Wi-Fi Hub Indoor' }
 ];
 
+const SPICE_OPTIONS = [
+  'Cracked Black Pepper', 'Fresh Garlic', 'Fresh Rosemary', 'Fresh Thyme',
+  'Oregano', 'Smoked Paprika', 'Cumin / Coriander', 'Lemon Zest', 'Chili Flakes', 'Shallot'
+];
+
+const FAT_OPTIONS = [
+  'Avocado Oil (520°F Sear)', 'Clarified Butter / Ghee', 'Unsalted Butter (Baste)',
+  'Extra Virgin Olive Oil', 'Beef Tallow / Duck Fat'
+];
+
+const SALT_TYPES = {
+  'kirkland-fine': { label: 'Kirkland Pink (Fine)', gPerTsp: 5.8 },
+  'kirkland-coarse': { label: 'Kirkland Pink (Coarse)', gPerTsp: 5.2 },
+  'diamond': { label: 'Diamond Crystal Kosher', gPerTsp: 2.8 },
+  'morton': { label: 'Morton Kosher', gPerTsp: 4.8 }
+};
+
+const PROTEIN_PREP_DEFAULTS = {
+  Beef: {
+    brine: 'dry', saltPct: 0.80, saltType: 'kirkland-fine',
+    spices: ['Cracked Black Pepper', 'Fresh Garlic', 'Fresh Thyme'],
+    fats: ['Avocado Oil (520°F Sear)', 'Unsalted Butter (Baste)'],
+    enhancers: ['Coarse Black Pepper (Post-Sear on Grill)'],
+    note: 'Chef Pick: 0.80% Dry Brine (6–24h uncovered) dries the pellicle for maximum Maillard crust without over-salting. Sear in 520°F avocado oil; baste with butter/thyme/garlic at the end.'
+  },
+  Lamb: {
+    brine: 'marinade', saltPct: 0.75,
+    spices: ['Fresh Rosemary', 'Fresh Garlic', 'Oregano', 'Cracked Black Pepper', 'Lemon Zest'],
+    fats: ['Avocado Oil (520°F Sear)', 'Extra Virgin Olive Oil'],
+    enhancers: ['Coarse Black Pepper (Post-Sear on Grill)'],
+    note: 'Chef Pick: 0.75% Herb-Garlic Oil Marinade/Rub (2–6h). Lower salt prevents overpowering lamb; wipe surface dry and sear hard in avocado oil for crisp fat rendering.'
+  },
+  Fish: {
+    brine: 'dry', saltPct: 0.65,
+    spices: ['Lemon Zest', 'Fresh Thyme', 'Cracked Black Pepper'],
+    fats: ['Avocado Oil (520°F Sear)', 'Clarified Butter / Ghee'],
+    enhancers: [],
+    note: 'Chef Pick: Brief 0.65% Dry Brine (30–45 min uncovered) firms flesh and reduces albumin while keeping seasoning delicate. Pat bone-dry before searing.'
+  },
+  Chicken: {
+    brine: 'dry', saltPct: 0.80,
+    spices: ['Fresh Garlic', 'Fresh Thyme', 'Smoked Paprika', 'Cracked Black Pepper'],
+    fats: ['Avocado Oil (520°F Sear)', 'Unsalted Butter (Baste)'],
+    enhancers: ['Baking Powder (0.25% Crisp Skin/Crust)'],
+    note: 'Chef Pick: 0.80% Dry Brine + 0.25% Baking Powder (6–24h uncovered) raises surface pH for blistered, golden Maillard crust and juicy white meat.'
+  },
+  Pork: {
+    brine: 'dry', saltPct: 0.80,
+    spices: ['Fresh Garlic', 'Fresh Thyme', 'Smoked Paprika', 'Cracked Black Pepper'],
+    fats: ['Avocado Oil (520°F Sear)', 'Unsalted Butter (Baste)'],
+    enhancers: ['Pinch Turbinado Sugar (Maillard)'],
+    note: 'Chef Pick: 0.80% Dry Brine (4–12h) retains moisture in lean pork; a light pinch of turbinado sugar accelerates caramelization during high-heat sear.'
+  },
+  Turkey: {
+    brine: 'dry', saltPct: 0.80,
+    spices: ['Fresh Rosemary', 'Fresh Thyme', 'Fresh Garlic', 'Cracked Black Pepper'],
+    fats: ['Clarified Butter / Ghee', 'Avocado Oil (520°F Sear)'],
+    enhancers: ['Baking Powder (0.25% Crisp Skin/Crust)'],
+    note: 'Chef Pick: 0.80% Dry Brine + Baking Powder (12–24h uncovered) ensures crisp skin and seasoned breast without wet-brine dilution.'
+  },
+  Bison: {
+    brine: 'dry', saltPct: 0.75,
+    spices: ['Cracked Black Pepper', 'Fresh Garlic', 'Fresh Rosemary'],
+    fats: ['Avocado Oil (520°F Sear)', 'Unsalted Butter (Baste)'],
+    enhancers: ['Coarse Black Pepper (Post-Sear on Grill)'],
+    note: 'Chef Pick: 0.75% Dry Brine (4–12h). Ultra-lean bison browns fast and needs a brief, aggressive sear plus butter baste to avoid drying.'
+  }
+};
+
 let state = {
   stage: 1, protein: 'Beef', cut: 'Ribeye', grade: 'Choice',
   grassFed: false, wildCaught: false, boneIn: false,
   weight: 16, weightUnit: 'oz', thickness: 1.5, doneness: 'Medium-Rare',
-  brine: 'dry', saltPct: 1.25, enhancers: [],
+  brine: 'dry', saltPct: 0.80, enhancers: ['Coarse Black Pepper (Post-Sear on Grill)'], spices: ['Cracked Black Pepper', 'Fresh Garlic', 'Fresh Thyme'], fats: ['Avocado Oil (520°F Sear)', 'Unsalted Butter (Baste)'], customSeasoning: '',
   appliance: 'Gas Grill', grillZone: 'Two-Zone Indirect + High Sear',
   brevilleMode: 'Convection Roast', sousVideSear: 'Cast Iron Skillet',
   useProbe: true, burgerPreset: 'lemon-dill-turkey',
   burgerAddins: ['2% Cottage Cheese', 'Crumbled Feta', 'Lacinato Kale', 'Fresh Dill & Lemon Zest', 'Shallot / Garlic'],
-  meatDescription: '', visualAnalysis: null, donenessRec: null, photos: [], plan: null, cookLog: [], timers: {},
+  meatDescription: '', visualAnalysis: null, donenessRec: null, photos: [], plan: null, cookLog: [], timers: {}, lastAiDynamics: null, nextCheckpointTs: null, checkpointIntervalMin: null, checkpointAlerted: false, autoAiDynamics: true,
   chefChat: [] // { role: 'user'|'model', text, mediaLabels: [], ts }
 };
 
@@ -637,6 +736,12 @@ function loadStorage() {
     const st = localStorage.getItem('mise_active_state');
     if (st) state = { ...state, ...JSON.parse(st), photos: [] };
     if (!Array.isArray(state.chefChat)) state.chefChat = [];
+    if (!Array.isArray(state.spices)) state.spices = [...(PROTEIN_PREP_DEFAULTS[state.protein]?.spices || [])];
+    if (!Array.isArray(state.fats)) state.fats = [...(PROTEIN_PREP_DEFAULTS[state.protein]?.fats || [])];
+    if (typeof state.customSeasoning !== 'string') state.customSeasoning = '';
+    if (state.saltPct > 1.15) state.saltPct = 0.80;
+    if (!SALT_TYPES[state.saltType]) state.saltType = 'kirkland-fine';
+    if (typeof state.autoAiDynamics !== 'boolean') state.autoAiDynamics = true;
   } catch (e) {}
 }
 
@@ -793,6 +898,7 @@ function selectProtein(p) {
   state.cut = cuts[0].name; state.weight = cuts[0].oz; state.weightUnit = 'oz'; state.thickness = cuts[0].thick;
   const dList = getDonenessList();
   state.doneness = (p === 'Beef' || p === 'Lamb' || p === 'Bison' || p === 'Fish' || p === 'Pork') ? dList[1].id : dList[0].id;
+  applyProteinPrepDefault(p, false);
   saveState(); renderAll();
 }
 
@@ -1110,45 +1216,102 @@ function removePhoto(i) {
   renderPhotos();
 }
 
+function applyProteinPrepDefault(protein, showToast = false) {
+  const def = PROTEIN_PREP_DEFAULTS[protein] || PROTEIN_PREP_DEFAULTS.Beef;
+  state.brine = def.brine;
+  state.saltPct = def.saltPct;
+  state.spices = [...def.spices];
+  state.fats = [...def.fats];
+  state.enhancers = [...def.enhancers];
+  saveState();
+  if (showToast) { renderBrineStage(); toast(`Loaded chef prep default for ${protein}`); }
+}
+
 function setBrine(mode) { state.brine = mode; saveState(); renderBrineStage(); }
+function setSaltType(t) { state.saltType = SALT_TYPES[t] ? t : 'kirkland-fine'; saveState(); updateBrineMath(); }
+
 function renderBrineStage() {
+  const def = PROTEIN_PREP_DEFAULTS[state.protein] || PROTEIN_PREP_DEFAULTS.Beef;
+  const recEl = document.getElementById('prepRecNote');
+  if (recEl) recEl.innerHTML = `<strong>${escapeHtml(state.protein)} Prep Default:</strong> ${escapeHtml(def.note)}`;
+
   document.querySelectorAll('#brineSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.brine === state.brine));
-  document.getElementById('drySaltControl').style.display = state.brine === 'dry' || state.brine === 'immediate' ? 'block' : 'none';
+  document.getElementById('drySaltControl').style.display = state.brine === 'wet' ? 'none' : 'block';
+  const stSel = document.getElementById('saltTypeSelect');
+  if (stSel) stSel.value = state.saltType || 'kirkland-fine';
   document.getElementById('saltPctRange').value = state.saltPct;
   updateBrineMath();
-  const enhancers = ['Baking Powder (0.25% Crisp Skin/Crust)', 'Pinch Turbinado Sugar (Maillard)', 'Coarse Black Pepper (Post-Sear on Grill)', 'Fresh Garlic/Herb Rub'];
+
+  document.getElementById('spiceToggles').innerHTML = SPICE_OPTIONS.map(s =>
+    `<button class="toggle-pill ${(state.spices || []).includes(s) ? 'active' : ''}" onclick="toggleSpice('${s.replace(/'/g, "\\'")}')">${s}</button>`
+  ).join('');
+
+  document.getElementById('fatToggles').innerHTML = FAT_OPTIONS.map(f =>
+    `<button class="toggle-pill ${(state.fats || []).includes(f) ? 'active' : ''}" onclick="toggleFat('${f.replace(/'/g, "\\'")}')">${f}</button>`
+  ).join('');
+
+  const cIn = document.getElementById('customSeasoningInput');
+  if (cIn && cIn.value !== (state.customSeasoning || '')) cIn.value = state.customSeasoning || '';
+
+  const enhancers = ['Baking Powder (0.25% Crisp Skin/Crust)', 'Pinch Turbinado Sugar (Maillard)', 'Coarse Black Pepper (Post-Sear on Grill)', 'Uncovered Fridge Pellicle Dry (4–24h)'];
   document.getElementById('enhancerToggles').innerHTML = enhancers.map(e =>
     `<button class="toggle-pill ${state.enhancers.includes(e) ? 'active' : ''}" onclick="toggleEnhancer('${e.replace(/'/g, "\\'")}')">${e}</button>`
   ).join('');
+}
+
+function toggleSpice(s) {
+  state.spices = (state.spices || []).includes(s) ? state.spices.filter(x => x !== s) : [...(state.spices || []), s];
+  saveState(); renderBrineStage();
+}
+function toggleFat(f) {
+  state.fats = (state.fats || []).includes(f) ? state.fats.filter(x => x !== f) : [...(state.fats || []), f];
+  saveState(); renderBrineStage();
+}
+function updateCustomSeasoning() {
+  state.customSeasoning = document.getElementById('customSeasoningInput').value;
+  saveState();
 }
 function toggleEnhancer(e) {
   state.enhancers = state.enhancers.includes(e) ? state.enhancers.filter(x => x !== e) : [...state.enhancers, e];
   saveState(); renderBrineStage();
 }
 function updateBrineMath() {
-  state.saltPct = parseFloat(document.getElementById('saltPctRange').value) || 1.25;
+  state.saltPct = parseFloat(document.getElementById('saltPctRange').value) || 0.80;
   document.getElementById('saltPctLabel').textContent = state.saltPct.toFixed(2) + '%';
-  const grams = getWeightGrams(), saltG = grams * (state.saltPct / 100), dcTsp = saltG / 2.8, mortonTsp = saltG / 4.8;
+  const saltObj = SALT_TYPES[state.saltType] || SALT_TYPES['kirkland-fine'];
+  const grams = getWeightGrams(), saltG = grams * (state.saltPct / 100);
+  const volTsp = saltG / saltObj.gPerTsp;
+  const warnEl = document.getElementById('saltWarnBox');
+  if (warnEl) {
+    if (state.saltPct > 0.90) {
+      warnEl.style.display = 'block';
+      warnEl.textContent = `High salinity (${state.saltPct.toFixed(2)}%). For dense ${saltObj.label}, stay at 0.70–0.85% and weigh in grams to avoid over-salting.`;
+    } else {
+      warnEl.style.display = 'none';
+    }
+  }
+
   let metricsHtml = '', guidance = '';
   if (state.brine === 'dry') {
-    metricsHtml = `<div class="metric"><div class="metric-label">Exact Salt Weight</div><div class="metric-val">${saltG.toFixed(1)} g</div><div class="metric-sub">${state.saltPct}% of ${Math.round(grams)}g</div></div>
-      <div class="metric"><div class="metric-label">Kosher Volume</div><div class="metric-val">${dcTsp.toFixed(1)} tsp</div><div class="metric-sub">Diamond Crystal (${mortonTsp.toFixed(1)} tsp Morton)</div></div>`;
+    metricsHtml = `<div class="metric"><div class="metric-label">Exact Salt Weight (Best)</div><div class="metric-val" style="color:var(--ok);">${saltG.toFixed(1)} g</div><div class="metric-sub">${state.saltPct.toFixed(2)}% of ${Math.round(grams)}g</div></div>
+      <div class="metric"><div class="metric-label">${saltObj.label}</div><div class="metric-val">${volTsp.toFixed(2)} tsp</div><div class="metric-sub">Calibrated at ${saltObj.gPerTsp} g/tsp</div></div>`;
     const hours = state.protein === 'Fish' ? '30–60 min (uncovered in fridge)' : (state.thickness >= 2.5 ? '24–48 hours on wire rack' : '6–24 hours uncovered on wire rack');
-    guidance = `<strong>Dry Brine Protocol:</strong> Salt evenly on all surfaces and rest uncovered on a wire rack in the refrigerator for <strong>${hours}</strong>.`;
+    guidance = `<strong>Dry Brine Protocol:</strong> Weigh <strong>${saltG.toFixed(1)} g</strong> (${volTsp.toFixed(2)} tsp ${saltObj.label}). Distribute lightly and evenly—dense pink salt looks sparser than kosher salt. Rest uncovered on a wire rack in the refrigerator for <strong>${hours}</strong>.`;
   } else if (state.brine === 'wet') {
-    const waterMl = Math.max(500, Math.round(grams * 1.5)), wetSaltG = waterMl * 0.05;
-    metricsHtml = `<div class="metric"><div class="metric-label">Cold Water (5% Brine)</div><div class="metric-val">${waterMl} mL</div><div class="metric-sub">${(waterMl / 236.6).toFixed(1)} cups</div></div>
-      <div class="metric"><div class="metric-label">Kosher Salt</div><div class="metric-val">${wetSaltG.toFixed(0)} g</div><div class="metric-sub">${(wetSaltG / 2.8).toFixed(1)} tsp Diamond Crystal</div></div>`;
-    guidance = `<strong>Wet Brine Protocol:</strong> Submerge ${state.protein === 'Fish' ? '15–30 min' : '1–4 hours'} refrigerated, then pat bone-dry before cooking.`;
+    const waterMl = Math.max(500, Math.round(grams * 1.5)), wetSaltG = waterMl * 0.04;
+    const wetTsp = wetSaltG / saltObj.gPerTsp;
+    metricsHtml = `<div class="metric"><div class="metric-label">Cold Water (4% Brine)</div><div class="metric-val">${waterMl} mL</div><div class="metric-sub">${(waterMl / 236.6).toFixed(1)} cups</div></div>
+      <div class="metric"><div class="metric-label">${saltObj.label}</div><div class="metric-val">${wetSaltG.toFixed(0)} g</div><div class="metric-sub">${wetTsp.toFixed(1)} tsp (${saltObj.gPerTsp} g/tsp)</div></div>`;
+    guidance = `<strong>Wet Brine Protocol:</strong> Dissolve ${wetSaltG.toFixed(0)} g completely in cold water. Submerge ${state.protein === 'Fish' ? '15–30 min' : '1–4 hours'} refrigerated, then pat bone-dry before cooking.`;
   } else if (state.brine === 'marinade') {
     const oilTbsp = Math.max(1, Math.round((grams / 453.6) * 2));
-    metricsHtml = `<div class="metric"><div class="metric-label">Salt Base</div><div class="metric-val">${saltG.toFixed(1)} g</div><div class="metric-sub">${dcTsp.toFixed(1)} tsp Diamond Crystal</div></div>
+    metricsHtml = `<div class="metric"><div class="metric-label">Salt Base (${saltObj.label})</div><div class="metric-val" style="color:var(--ok);">${saltG.toFixed(1)} g</div><div class="metric-sub">${volTsp.toFixed(2)} tsp (${state.saltPct.toFixed(2)}%)</div></div>
       <div class="metric"><div class="metric-label">Oil / Acid Ratio</div><div class="metric-val">${oilTbsp} tbsp oil</div><div class="metric-sub">Pair with ${Math.max(1, Math.round(oilTbsp / 2))} tbsp acid</div></div>`;
-    guidance = `<strong>Marinade Protocol:</strong> Keep acidic marinades under ${state.protein === 'Fish' ? '20 min' : '2 hours'}. Wipe and pat dry before searing.`;
+    guidance = `<strong>Marinade Protocol:</strong> Use <strong>${saltG.toFixed(1)} g</strong> (${volTsp.toFixed(2)} tsp ${saltObj.label}). Keep acidic marinades under ${state.protein === 'Fish' ? '20 min' : '2 hours'}. Wipe and pat dry before searing.`;
   } else {
-    metricsHtml = `<div class="metric"><div class="metric-label">Immediate Salt</div><div class="metric-val">${saltG.toFixed(1)} g</div><div class="metric-sub">${dcTsp.toFixed(1)} tsp Diamond Crystal</div></div>
+    metricsHtml = `<div class="metric"><div class="metric-label">Immediate Salt</div><div class="metric-val" style="color:var(--ok);">${saltG.toFixed(1)} g</div><div class="metric-sub">${volTsp.toFixed(2)} tsp ${saltObj.label}</div></div>
       <div class="metric"><div class="metric-label">Timing Rule</div><div class="metric-val">&lt; 3 min</div><div class="metric-sub">Hit heat immediately</div></div>`;
-    guidance = `<strong>Immediate Season:</strong> Pat dry, apply salt, and place onto heat within 3 minutes.`;
+    guidance = `<strong>Immediate Season:</strong> Pat dry, apply <strong>${saltG.toFixed(1)} g</strong> (${volTsp.toFixed(2)} tsp ${saltObj.label}), and place onto heat within 3 minutes.`;
   }
   document.getElementById('brineMetrics').innerHTML = metricsHtml;
   document.getElementById('brineGuidance').innerHTML = guidance;
@@ -1211,20 +1374,22 @@ function generateOfflinePlan() {
   const isGrill = state.appliance === 'Gas Grill', isSV = state.appliance === 'Sous Vide';
   const estCookMin = isSV ? Math.max(45, Math.round(state.thickness * 45)) : Math.max(6, Math.round(state.thickness * (state.thickness >= 2.5 ? 24 : 9)));
   const steps = [];
+  const fatStr = (state.fats && state.fats.length) ? state.fats[0] : 'high-smoke-point avocado oil';
   if (isSV) {
     steps.push({ title: 'Water Bath Immersion', body: `Preheat circulator to ${finalT}°F. Bag with dry seasoning and cook ${estCookMin} min.`, minutes: estCookMin });
-    steps.push({ title: 'Dry Surface & Chill 5 Min', body: 'Remove, pat completely dry, and rest 5 min before searing.', minutes: 5 });
-    steps.push({ title: `High-Heat Sear (${state.sousVideSear})`, body: 'Sear 45–60s per side on blazing hot surface.', minutes: 2 });
+    steps.push({ title: 'Bone-Dry & Chill 8 Min', body: 'Pat completely dry with paper towels and chill uncovered 8 min to prevent grey band during hard sear.', minutes: 8 });
+    steps.push({ title: `Aggressive Maillard Sear (${state.sousVideSear})`, body: `Preheat to 525–550°F with ${fatStr}. Sear 90s per side (flipping every 45s) until deep mahogany crust forms.`, minutes: 3 });
   } else if (isGrill) {
-    steps.push({ title: 'Preheat Gas Grill', body: `Preheat ${state.grillZone} for 12–15 min until grates reach 475–525°F.`, minutes: 12 });
-    steps.push({ title: state.useProbe ? 'Cook & Flip Every 2–3 Min' : 'Timed Flip Cadence (No Probe)', body: state.useProbe ? `Insert CHEF iQ probe into center. Flip every 2–3 min until ${pullT}°F (est. ${estCookMin} min).` : `Sear and flip every 2 min for ~${estCookMin} min.`, minutes: estCookMin });
-    steps.push({ title: 'Rest Uncovered', body: `Rest ${restMin} min so internal temp carries over ~${carryover}°F to ${finalT}°F.`, minutes: restMin });
+    steps.push({ title: 'High-Heat Grill Preheat (525–550°F)', body: `Preheat ${state.grillZone} for 15 min until grates exceed 525°F. Pat protein bone-dry and coat lightly with ${fatStr}.`, minutes: 15 });
+    steps.push({ title: 'Initial Maillard Sear', body: `Sear over direct high heat 2–3 min per side (rotate 45° halfway) to establish deep mahogany crust before moving to indirect heat.`, minutes: 5 });
+    steps.push({ title: state.useProbe ? 'Finish & Flip Until Pull Temp' : 'Finish Over Indirect Heat', body: state.useProbe ? `Insert CHEF iQ probe into center. Cook on indirect zone until ${pullT}°F (est. ${estCookMin} min), basting with butter/herbs in final 2 min.` : `Cook on indirect zone ~${estCookMin} min, flipping every 2–3 min.`, minutes: estCookMin });
+    steps.push({ title: 'Rest Uncovered (Protect Crust)', body: `Rest uncovered on a warm board ${restMin} min so internal temp carries over ~${carryover}°F to ${finalT}°F without steaming the crust.`, minutes: restMin });
   } else {
-    const ovenTemp = state.thickness >= 2.0 ? 250 : 400;
-    steps.push({ title: `Preheat ${state.appliance}`, body: `Preheat to ${ovenTemp}°F (${state.appliance === 'Breville Joule' ? state.brevilleMode : 'Convection'}).`, minutes: 10 });
-    steps.push({ title: state.thickness >= 2.0 ? 'Reverse-Sear Roast Phase' : 'Primary Roast Phase', body: state.useProbe ? `Roast until CHEF iQ reads ${pullT - (state.thickness >= 2 ? 10 : 0)}°F (est. ${estCookMin} min).` : `Roast ~${estCookMin} min, flipping halfway.`, minutes: estCookMin });
-    if (state.thickness >= 2.0) steps.push({ title: 'Crust Sear Finish', body: `Rest 10 min, then sear 60s/side until ${pullT}°F.`, minutes: 3 });
-    steps.push({ title: 'Rest & Slice', body: `Rest ${restMin} min for ${finalT}°F target.`, minutes: restMin });
+    const ovenTemp = state.thickness >= 2.0 ? 250 : 425;
+    steps.push({ title: `Preheat ${state.appliance}`, body: `Pat surface bone-dry, coat with ${fatStr}. Preheat to ${ovenTemp}°F (${state.appliance === 'Breville Joule' ? state.brevilleMode : 'Convection'}).`, minutes: 10 });
+    steps.push({ title: state.thickness >= 2.0 ? 'Reverse-Sear Roast Phase' : 'High-Heat Roast Phase', body: state.useProbe ? `Roast on wire rack until CHEF iQ reads ${pullT - (state.thickness >= 2 ? 10 : 0)}°F (est. ${estCookMin} min).` : `Roast ~${estCookMin} min, flipping halfway.`, minutes: estCookMin });
+    if (state.thickness >= 2.0) steps.push({ title: '500–550°F Maillard Crust Blast', body: `Rest 10 min uncovered to dry surface, then blast at 500–525°F Broil/Roast (or 525°F skillet) for 4–6 min (90s/side on skillet) until deeply browned and ${pullT}°F.`, minutes: 5 });
+    steps.push({ title: 'Rest Uncovered & Slice', body: `Rest uncovered ${restMin} min for ${finalT}°F target to preserve crust.`, minutes: restMin });
   }
   state.plan = { source: 'Offline Chef Physics Plan', summary: `${state.protein} ${state.cut} (${state.weight}${state.weightUnit}, ${state.thickness}") via ${state.appliance}. Pull at ${pullT}°F for ${finalT}°F final.`, pullTemp: pullT, finalTemp: finalT, steps };
   saveState(); renderPlanCard(); toast('Offline plan ready');
@@ -1270,17 +1435,44 @@ async function callGeminiContents(contents, expectJson = false, systemInstructio
   if (systemInstructionText) {
     body.systemInstruction = { parts: [{ text: systemInstructionText }] };
   }
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(body)
-  });
-  let data = {};
-  try { data = await res.json(); } catch (e) {}
-  if (!res.ok) throw new Error(diagnoseApiError(res.status, data?.error?.message));
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  if (!text) throw new Error('Empty response returned by Gemini API.');
-  return text;
+  const payload = JSON.stringify(body);
+  const maxAttempts = 3;
+  let lastErr = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timerId = setTimeout(() => controller.abort(), 45000);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: payload,
+        signal: controller.signal
+      });
+      clearTimeout(timerId);
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok) throw new Error(diagnoseApiError(res.status, data?.error?.message));
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!text) throw new Error('Empty response returned by Gemini API.');
+      return text;
+    } catch (err) {
+      clearTimeout(timerId);
+      lastErr = err;
+      const msg = (err && err.message ? err.message : '').toLowerCase();
+      const isNetworkAbort = err.name === 'AbortError' || msg.includes('load failed') || msg.includes('failed to fetch') || msg.includes('networkerror');
+      if (isNetworkAbort && attempt < maxAttempts) {
+        await new Promise(r => setTimeout(r, 1000 * attempt));
+        continue;
+      }
+      if (err.name === 'AbortError') {
+        throw new Error('Request timed out (45s). Keep app in foreground on a stable connection and retry.');
+      }
+      throw err;
+    }
+  }
+  throw lastErr || new Error('Network request failed.');
 }
 
 async function callGemini(parts, expectJson = false) {
@@ -1331,7 +1523,8 @@ Cook Specs:
 - Sourcing: ${state.grassFed ? 'Grass-Fed/Pasture-Raised ' : ''}${state.wildCaught ? 'Wild-Caught ' : ''}${state.boneIn ? 'Bone-In' : 'Boneless'}
 - Weight: ${state.weight} ${state.weightUnit}, Thickness: ${state.thickness} in
 - Target Doneness: ${state.doneness} (baseline pull ${pullT}°F -> final ${finalT}°F)
-- Prep: ${state.brine} brine (${state.saltPct}% salt), Enhancers: ${state.enhancers.join(', ') || 'None'}
+- Prep: ${state.brine} (${state.saltPct}% salt = ${(getWeightGrams() * (state.saltPct / 100)).toFixed(1)}g using ${(SALT_TYPES[state.saltType] || SALT_TYPES['kirkland-fine']).label}; NEVER prescribe unadjusted kosher-salt tablespoon volumes), Spices/Aromatics: ${(state.spices || []).join(', ') || 'None'}, Oils/Butters: ${(state.fats || []).join(', ') || 'None'}, Custom Seasoning: ${state.customSeasoning || 'None'}, Crust Enhancers: ${state.enhancers.join(', ') || 'None'}
+- Maillard Priority: Optimize explicitly for deep Maillard crust formation (bone-dry surface, high-heat 500-550°F initial sear or reverse-sear crust blast, extended sear time if needed, uncovered resting to prevent crust steaming).
 ${cur && cur.isGround ? `- Ground/Burger Add-ins: ${state.burgerAddins.join(', ')}` : ''}
 - Appliance: ${state.appliance} (${state.appliance === 'Gas Grill' ? state.grillZone : state.appliance === 'Breville Joule' ? state.brevilleMode : state.appliance === 'Sous Vide' ? 'Sear via ' + state.sousVideSear : 'Convection'})
 - Monitoring: ${state.useProbe ? 'CHEF iQ Wireless Probe (' + (state.appliance === 'Gas Grill' ? 'Bluetooth-Only Grill, 2-4m check cadence' : 'Wi-Fi Hub Indoor') + ')' : 'NO PROBE — rely on exact timing, flip cadence, and visual/tactile cues'}
@@ -1372,16 +1565,205 @@ function renderPlanCard() {
       btnClass += rem === 0 ? ' done' : ' running';
       btnTxt = rem === 0 ? 'DONE — Reset' : formatSec(rem) + ' (Tap Pause)';
     }
-    return `<div class="step-item"><div class="step-title">${idx + 1}. ${s.title}</div><div class="step-body">${s.body}</div>
-      ${mins > 0 ? `<button id="tbtn_${tid}" class="${btnClass}" onclick="toggleTimer('${tid}', ${mins * 60})">${btnTxt}</button>` : ''}</div>`;
+    const syncBadge = s.syncSource ? `<span class="sync-tag">${escapeHtml(s.syncSource)}</span>` : '';
+    return `<div class="step-item">
+      <div class="step-title" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+        <span>${idx + 1}. ${escapeHtml(s.title)}</span>${syncBadge}
+      </div>
+      <div class="step-body">${escapeHtml(s.body)}</div>
+      ${mins > 0 ? `<div class="timer-row">
+        <button id="tbtn_${tid}" class="${btnClass}" onclick="toggleTimer('${tid}', ${mins * 60})">${btnTxt}</button>
+        <button class="timer-adj" onclick="adjustStepTimer(${idx}, -5)">-5m</button>
+        <button class="timer-adj" onclick="adjustStepTimer(${idx}, -1)">-1m</button>
+        <button class="timer-adj" onclick="adjustStepTimer(${idx}, 1)">+1m</button>
+        <button class="timer-adj" onclick="adjustStepTimer(${idx}, 5)">+5m</button>
+      </div>` : ''}
+    </div>`;
   }).join('');
 }
 
 function formatSec(sec) { return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
+
 function toggleTimer(tid, durationSec) {
-  if (state.timers[tid] && state.timers[tid].running) delete state.timers[tid];
-  else state.timers[tid] = { endTs: Date.now() + durationSec * 1000, durationSec, running: true, alerted: false };
-  saveState(); renderPlanCard();
+  if (state.timers[tid] && state.timers[tid].running) {
+    delete state.timers[tid];
+  } else {
+    state.timers[tid] = { endTs: Date.now() + durationSec * 1000, durationSec, running: true, alerted: false };
+    const idx = parseInt(tid.replace('step_', ''), 10);
+    const title = state.plan?.steps?.[idx]?.title || '';
+    if (!/preheat|rest|slice|chill/i.test(title) && !state.nextCheckpointTs) {
+      scheduleNextCheckpoint(null, state.cookLog.length ? state.cookLog[state.cookLog.length - 1].internal : null);
+    }
+  }
+  saveState(); renderPlanCard(); renderLiveTimerBar(); renderCheckpointPrompt();
+}
+
+function adjustStepTimer(idx, deltaMin) {
+  if (!state.plan || !state.plan.steps || !state.plan.steps[idx]) return;
+  const tid = 'step_' + idx;
+  const t = state.timers[tid];
+  if (t && t.running) {
+    const newEnd = Math.max(Date.now() + 1000, t.endTs + deltaMin * 60000);
+    t.endTs = newEnd;
+    t.alerted = false;
+    const remMin = Math.max(1, Math.round((newEnd - Date.now()) / 60000));
+    state.plan.steps[idx].minutes = remMin;
+    state.plan.steps[idx].syncSource = 'Manual Adj';
+  } else {
+    const cur = parseInt(state.plan.steps[idx].minutes, 10) || 1;
+    state.plan.steps[idx].minutes = Math.max(1, cur + deltaMin);
+    state.plan.steps[idx].syncSource = 'Manual Adj';
+  }
+  saveState(); renderPlanCard(); renderLiveTimerBar();
+}
+
+function getActiveCookStepIndex() {
+  if (!state.plan || !Array.isArray(state.plan.steps) || !state.plan.steps.length) return -1;
+  for (let i = 0; i < state.plan.steps.length; i++) {
+    if (state.timers['step_' + i] && state.timers['step_' + i].running) return i;
+  }
+  const cookIdx = state.plan.steps.findIndex(s => !/preheat|rest|slice|chill/i.test(s.title || ''));
+  return cookIdx >= 0 ? cookIdx : 0;
+}
+
+function syncMethodTimer(remainingMin, sourceLabel, revisedPullTemp = null) {
+  if (!state.plan) generateOfflinePlan();
+  if (typeof revisedPullTemp === 'number' && !isNaN(revisedPullTemp) && revisedPullTemp >= 75 && revisedPullTemp <= 215) {
+    state.plan.pullTemp = Math.round(revisedPullTemp);
+  }
+  const idx = getActiveCookStepIndex();
+  if (idx < 0) return -1;
+  const safeMin = Math.max(0, Math.round(remainingMin));
+  const tid = 'step_' + idx;
+  state.plan.steps[idx].minutes = Math.max(1, safeMin);
+  state.plan.steps[idx].syncSource = sourceLabel;
+  state.timers[tid] = {
+    endTs: Date.now() + safeMin * 60000,
+    durationSec: Math.max(60, safeMin * 60),
+    running: true,
+    alerted: safeMin === 0,
+    syncSource: sourceLabel
+  };
+  saveState();
+  renderPlanCard();
+  renderHandoff();
+  renderContextStrip();
+  renderLiveTimerBar();
+  return idx;
+}
+
+function renderLiveTimerBar() {
+  const bar = document.getElementById('liveMethodTimerBar');
+  if (!bar) return;
+  const idx = getActiveCookStepIndex();
+  if (idx < 0 || !state.plan || !state.plan.steps[idx]) {
+    bar.style.display = 'none';
+    return;
+  }
+  const step = state.plan.steps[idx];
+  const tid = 'step_' + idx;
+  const t = state.timers[tid];
+  let clockStr = `${step.minutes || 0}m ready`;
+  let clockColor = 'var(--muted)';
+  if (t && t.running) {
+    const rem = Math.max(0, Math.ceil((t.endTs - Date.now()) / 1000));
+    clockStr = rem === 0 ? 'DONE' : formatSec(rem);
+    clockColor = rem === 0 ? 'var(--ok)' : 'var(--accent)';
+  }
+  const src = step.syncSource ? ` &middot; ${escapeHtml(step.syncSource)}` : '';
+  bar.style.display = 'flex';
+  bar.innerHTML = `
+    <div style="min-width:0;">
+      <div class="vis-key">Tab 3 Method Timer${src}</div>
+      <div style="font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${idx + 1}. ${escapeHtml(step.title)}</div>
+    </div>
+    <div id="liveTimerClock" class="live-timer-clock" style="color:${clockColor};">${clockStr}</div>`;
+}
+
+function getDefaultCheckpointMinutes(internalTemp = null) {
+  const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
+  const dist = (typeof internalTemp === 'number' && !isNaN(internalTemp)) ? (pullT - internalTemp) : 999;
+  if (dist <= 10) return 2;
+  if (state.appliance === 'Gas Grill') return dist <= 20 ? 2 : 3;
+  if (state.appliance === 'Sous Vide') return 15;
+  if (dist <= 18) return 3;
+  if (state.thickness >= 3.0) return 12;
+  if (state.thickness >= 2.0) return 8;
+  return 5;
+}
+
+function scheduleNextCheckpoint(minutesOverride = null, internalTemp = null) {
+  const mins = (typeof minutesOverride === 'number' && !isNaN(minutesOverride) && minutesOverride >= 1)
+    ? Math.min(30, Math.max(1, Math.round(minutesOverride)))
+    : getDefaultCheckpointMinutes(internalTemp);
+  state.checkpointIntervalMin = mins;
+  state.nextCheckpointTs = Date.now() + mins * 60000;
+  state.checkpointAlerted = false;
+  saveState();
+  renderCheckpointPrompt();
+}
+
+function clearCheckpointSchedule() {
+  state.nextCheckpointTs = null;
+  state.checkpointIntervalMin = null;
+  state.checkpointAlerted = false;
+}
+
+function renderCheckpointPrompt() {
+  const bar = document.getElementById('checkpointPromptBar');
+  const dot = document.getElementById('liveDueDot');
+  if (!bar) return;
+
+  const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
+  const latest = state.cookLog.length ? state.cookLog[state.cookLog.length - 1] : null;
+  if (latest && latest.internal >= pullT) {
+    bar.style.display = 'none';
+    if (dot) dot.style.display = 'none';
+    return;
+  }
+
+  if (!state.nextCheckpointTs) {
+    const idx = getActiveCookStepIndex();
+    const isRunning = idx >= 0 && state.timers['step_' + idx] && state.timers['step_' + idx].running;
+    if (isRunning && state.cookLog.length === 0) {
+      bar.style.display = 'flex';
+      bar.className = 'cp-prompt due';
+      bar.innerHTML = `<div><div class="vis-key" style="color:var(--accent);">Baseline Temp Needed</div><div style="font-size:12px;color:var(--text);margin-top:2px;">Log initial CHEF iQ Internal + Ambient &deg;F to start projections.</div></div><div class="cp-prompt-clock" style="color:var(--accent);">NOW</div>`;
+      if (dot) dot.style.display = 'block';
+    } else {
+      bar.style.display = 'none';
+      if (dot) dot.style.display = 'none';
+    }
+    return;
+  }
+
+  const rem = Math.max(0, Math.ceil((state.nextCheckpointTs - Date.now()) / 1000));
+  bar.style.display = 'flex';
+  if (rem === 0) {
+    bar.className = 'cp-prompt due';
+    bar.innerHTML = `<div><div class="vis-key" style="color:var(--accent);">Checkpoint Due Now</div><div style="font-size:12px;color:var(--text);margin-top:2px;">Enter CHEF iQ <strong>Internal + Ambient &deg;F</strong> to project ETA &amp; adjustments.</div></div><div class="cp-prompt-clock" style="color:var(--accent);">LOG</div>`;
+    if (dot) dot.style.display = 'block';
+  } else {
+    bar.className = 'cp-prompt';
+    const countLabel = state.cookLog.length === 0 ? 'Initial reading' : `Next temp check (${state.checkpointIntervalMin || ''}m cadence)`;
+    bar.innerHTML = `<div><div class="vis-key">${countLabel}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">Log both Internal &amp; Ambient &deg;F when prompted.</div></div><div class="cp-prompt-clock" style="color:var(--info);">${formatSec(rem)}</div>`;
+    if (dot) dot.style.display = 'none';
+  }
+}
+
+function toggleAutoAi() {
+  state.autoAiDynamics = !state.autoAiDynamics;
+  saveState();
+  renderAutoAiBtn();
+  toast(state.autoAiDynamics ? 'Auto-AI on checkpoint: ON' : 'Auto-AI on checkpoint: OFF');
+}
+
+function renderAutoAiBtn() {
+  const btn = document.getElementById('autoAiBtn');
+  if (!btn) return;
+  btn.textContent = state.autoAiDynamics ? 'Auto-AI: ON' : 'Auto-AI: OFF';
+  btn.style.borderColor = state.autoAiDynamics ? 'var(--ok)' : 'var(--border)';
+  btn.style.color = state.autoAiDynamics ? 'var(--ok)' : 'var(--muted)';
 }
 
 setInterval(() => {
@@ -1406,6 +1788,19 @@ setInterval(() => {
       } else { btn.className = 'timer-btn running'; btn.textContent = formatSec(rem) + ' (Tap Pause)'; }
     }
   });
+  renderLiveTimerBar();
+  if (state.nextCheckpointTs && !state.checkpointAlerted && Date.now() >= state.nextCheckpointTs) {
+    state.checkpointAlerted = true;
+    changed = true;
+    chime();
+    toast('Temp Checkpoint Due — Log Internal & Ambient °F');
+    sendAppNotification(
+      `Log Temp: ${state.cut}`,
+      'Enter current CHEF iQ Internal & Ambient °F to project pull ETA and adjustments.',
+      'temp-checkpoint-due'
+    );
+  }
+  renderCheckpointPrompt();
   if (changed) saveState();
 }, 1000);
 
@@ -1443,29 +1838,68 @@ function renderLiveStage() {
   document.getElementById('logList').innerHTML = [...state.cookLog].reverse().map(item =>
     `<div class="log-item"><span>${new Date(item.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span><span>INT <strong>${item.internal}&deg;F</strong>${item.ambient ? ` &middot; AMB ${item.ambient}&deg;F` : ''}</span></div>`
   ).join('');
+  renderLiveTimerBar();
+  renderCheckpointPrompt();
+  renderAutoAiBtn();
+  renderDynamicsCard();
 }
 
-function bumpTemp(id, delta) {
-  const el = document.getElementById(id), cur = parseFloat(el.value) || (id === 'liveInternal' ? 70 : 375);
-  el.value = Math.max(32, cur + delta);
-}
 function logCheckpoint() {
   const internal = parseFloat(document.getElementById('liveInternal').value), ambient = parseFloat(document.getElementById('liveAmbient').value);
   if (isNaN(internal)) { toast('Enter internal temp'); return; }
+  if (!state.plan) generateOfflinePlan();
   state.cookLog.push({ ts: Date.now(), internal, ambient: isNaN(ambient) ? null : ambient });
-  saveState();
   const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
   const finalT = state.plan?.finalTemp || getTargetTemps().finalT;
+
+  if (isNaN(ambient)) {
+    toast('Tip: add Ambient °F next check for sharper AI projections');
+  }
+
   if (internal >= pullT) {
+    syncMethodTimer(0, 'Pull Reached');
+    clearCheckpointSchedule();
     chime();
     sendAppNotification(`PULL NOW: ${state.cut} at ${internal}°F`, `Reached ${pullT}°F pull target. Remove from heat and rest to ${finalT}°F.`, 'temp-pull-now');
-  } else if (internal >= pullT - 5) {
-    chime();
-    sendAppNotification(`Approaching Pull: ${internal}°F`, `${(pullT - internal).toFixed(1)}°F away from ${pullT}°F pull target. Prepare resting board.`, 'temp-approaching');
+    toast(`PULL NOW — ${internal}°F reached`);
+  } else {
+    if (internal >= pullT - 5) {
+      chime();
+      sendAppNotification(`Approaching Pull: ${internal}°F`, `${(pullT - internal).toFixed(1)}°F away from ${pullT}°F pull target. Prepare resting board.`, 'temp-approaching');
+    }
+    if (state.cookLog.length === 1) {
+      const idx = getActiveCookStepIndex();
+      if (idx >= 0 && !(state.timers['step_' + idx] && state.timers['step_' + idx].running)) {
+        const initMin = parseInt(state.plan.steps[idx].minutes, 10) || 10;
+        syncMethodTimer(initMin, 'Log Started');
+        toast(`Logged ${internal}°F · Timer started (${initMin}m)`);
+      } else {
+        toast(`Logged ${internal}°F`);
+      }
+    } else {
+      const latest = state.cookLog[state.cookLog.length - 1];
+      const base = state.cookLog[Math.max(0, state.cookLog.length - 3)];
+      const dtMin = (latest.ts - base.ts) / 60000;
+      const vel = dtMin > 0.05 ? (latest.internal - base.internal) / dtMin : 0;
+      if (vel > 0.05) {
+        const estMinLeft = Math.max(1, Math.round((pullT - internal) / vel));
+        syncMethodTimer(estMinLeft, 'Live Log');
+        toast(`Logged ${internal}°F · Tab 3 synced (${estMinLeft}m)`);
+      } else {
+        toast(`Logged ${internal}°F`);
+      }
+    }
+    scheduleNextCheckpoint(null, internal);
   }
+  saveState();
   renderLiveStage();
+
+  // Auto-run AI Dynamics projection once 2+ checkpoints exist
+  if (internal < pullT && state.cookLog.length >= 2 && state.autoAiDynamics && navigator.onLine && (localStorage.getItem('mise_gemini_key') || '').trim()) {
+    evaluateLiveDynamics();
+  }
 }
-function clearCookLog() { state.cookLog = []; document.getElementById('dynamicsOutput').textContent = ''; saveState(); renderLiveStage(); }
+function clearCookLog() { state.cookLog = []; state.lastAiDynamics = null; clearCheckpointSchedule(); saveState(); renderLiveStage(); }
 
 function renderCookChart(pullT) {
   const svg = document.getElementById('cookChart'), W = 340, H = 150, pad = 24;
@@ -1493,20 +1927,82 @@ async function toggleWakeLock() {
   } else toast('Wake Lock not supported on this iOS version');
 }
 
+function renderDynamicsCard() {
+  const outEl = document.getElementById('dynamicsOutput');
+  if (!outEl) return;
+  const d = state.lastAiDynamics;
+  if (!d) { outEl.innerHTML = ''; return; }
+  const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
+  const photoBlock = d.uploadPhoto
+    ? `<div class="dyn-photo-yes">
+         <div><div class="vis-key" style="color:var(--warn);">Photo Check: YES</div><div style="font-size:12px;color:#FAD07A;margin-top:2px;">${escapeHtml(d.photoReason || 'Upload photo for visual crust check')}</div></div>
+         <button class="btn btn-primary btn-sm" style="min-height:34px;padding:6px 10px;flex-shrink:0;" onclick="goStage(5)">Upload Photo</button>
+       </div>`
+    : `<div class="dyn-photo-no"><span class="vis-key">Photo Check</span><span class="vis-val">NO &mdash; ${escapeHtml(d.photoReason || 'Not needed yet')}</span></div>`;
+
+  const nextChk = typeof d.nextCheckMinutes === 'number' ? ` &middot; Next check in ${d.nextCheckMinutes}m` : '';
+  const syncNote = typeof d.revisedCookMinutes === 'number'
+    ? `<div class="vis-row" style="border-color:rgba(46,196,134,0.4);"><span class="vis-key" style="color:var(--ok);">Tab 3 Synced</span><span class="vis-val">${d.revisedCookMinutes}m left &middot; Pull ${d.revisedPullTemp || pullT}&deg;F${nextChk}</span></div>`
+    : '';
+
+  outEl.innerHTML = `
+    <div class="dyn-grid">
+      <div class="dyn-action">
+        <div class="dyn-action-lbl">Action Now</div>
+        <div class="dyn-action-val">${escapeHtml(d.actionNow || 'Hold course')}</div>
+      </div>
+      <div class="vis-row"><span class="vis-key">Heat / Zone</span><span class="vis-val">${escapeHtml(d.heatAdjust || 'Hold current')}</span></div>
+      <div class="vis-row"><span class="vis-key">Pull Target</span><span class="vis-val">${escapeHtml(d.pullTemp || pullT + '°F')} (${escapeHtml(d.carryover || 'Normal')})</span></div>
+      ${syncNote}
+      ${photoBlock}
+    </div>`;
+}
+
 async function evaluateLiveDynamics() {
   if (!navigator.onLine) { toast('Offline — requires Wi-Fi or cellular'); return; }
   if (state.cookLog.length < 2) { toast('Log at least 2 checkpoints first'); return; }
   const btn = document.getElementById('evalDynamicsBtn');
-  btn.disabled = true; btn.textContent = 'Analyzing Thermal Curve...';
+  btn.disabled = true; btn.textContent = 'Analyzing...';
   try {
     const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
     const logText = state.cookLog.map(d => `${new Date(d.ts).toLocaleTimeString()}: Internal ${d.internal}°F, Ambient ${d.ambient ?? 'N/A'}°F`).join('\n');
-    const prompt = `Analyze this live cook telemetry for ${state.protein} ${state.cut} (${state.protein === 'Beef' ? 'USDA ' + state.grade + ', ' : ''}${state.weight}${state.weightUnit}, ${state.thickness}" thick) on ${state.appliance}. Target pull: ${pullT}°F.\nCheckpoints:\n${logText}\n\nGive a concise, blunt chef assessment (max 5 bullet points): 1. Current thermal rate vs ideal 2. Carryover risk 3. Immediate heat, flip, or foil adjustment 4. Revised pull temp if needed.`;
-    const out = await callGemini([{ text: prompt }], false);
-    document.getElementById('dynamicsOutput').innerHTML = out.replace(/\n/g, '<br/>');
+    const prompt = `Analyze live cook telemetry for ${state.protein} ${state.cut} (${state.protein === 'Beef' ? 'USDA ' + state.grade + ', ' : ''}${state.weight}${state.weightUnit}, ${state.thickness}" thick) on ${state.appliance}. Baseline pull: ${pullT}°F.
+Checkpoints:
+${logText}
+
+Return ONLY valid JSON with ultra-concise, direct imperative instructions (no filler, max 10 words per text field):
+{
+  "actionNow": "single direct command (e.g. Flip now and move to indirect zone)",
+  "heatAdjust": "exact temp or burner directive (e.g. Hold 400°F / Drop grill to medium-low)",
+  "revisedPullTemp": number,
+  "pullTemp": "revised pull temp string (e.g. 124°F)",
+  "revisedCookMinutes": number,
+  "nextCheckMinutes": number,
+  "carryover": "risk tag (e.g. Low +4°F / High +9°F)",
+  "uploadPhoto": boolean,
+  "photoReason": "max 8 words (e.g. Verify sear crust before pulling / Not needed yet)"
+}`;
+    const raw = await callGemini([{ text: prompt }], true);
+    const d = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    state.lastAiDynamics = d;
+    const revMin = typeof d.revisedCookMinutes === 'number' && !isNaN(d.revisedCookMinutes) ? Math.max(0, Math.round(d.revisedCookMinutes)) : null;
+    const revPull = typeof d.revisedPullTemp === 'number' && !isNaN(d.revisedPullTemp) ? Math.round(d.revisedPullTemp) : null;
+    const nextChkMin = typeof d.nextCheckMinutes === 'number' && !isNaN(d.nextCheckMinutes) && d.nextCheckMinutes >= 1 ? Math.round(d.nextCheckMinutes) : null;
+    const latestInt = state.cookLog.length ? state.cookLog[state.cookLog.length - 1].internal : null;
+    if (nextChkMin !== null && (latestInt === null || latestInt < (revPull || pullT))) {
+      scheduleNextCheckpoint(nextChkMin, latestInt);
+    }
+    if (revMin !== null) {
+      syncMethodTimer(revMin, 'AI Projection', revPull);
+      toast(`Tab 3 synced: ${revMin}m · Pull ${revPull || pullT}°F`);
+    } else {
+      saveState();
+      renderLiveStage();
+    }
+    renderDynamicsCard();
   } catch (err) {
-    document.getElementById('dynamicsOutput').innerHTML = `<span style="color:var(--accent);">${err.message}</span>`;
-  } finally { btn.disabled = !navigator.onLine; btn.textContent = 'Evaluate Live Dynamics (AI)'; }
+    document.getElementById('dynamicsOutput').innerHTML = `<div class="muted-note" style="color:var(--accent);">${escapeHtml(err.message)}</div>`;
+  } finally { btn.disabled = !navigator.onLine; btn.textContent = 'Get Directives'; }
 }
 
 // STAGE 05: INTERACTIVE GEMINI CHEF (PHOTO + VIDEO + MULTI-TURN Q&A)
@@ -1529,7 +2025,8 @@ ACTIVE COOK CONTEXT:
 - Size: ${state.weight} ${state.weightUnit}, ${state.thickness} in thick
 - Meat Visual Description: ${state.meatDescription || 'None'}
 - Target Doneness: ${state.doneness} (Pull ${state.plan?.pullTemp || pullT}°F -> Final ${state.plan?.finalTemp || finalT}°F)
-- Prep: ${state.brine} brine (${state.saltPct}% salt), Enhancers: ${state.enhancers.join(', ') || 'None'}
+- Prep: ${state.brine} (${state.saltPct}% salt = ${(getWeightGrams() * (state.saltPct / 100)).toFixed(1)}g using ${(SALT_TYPES[state.saltType] || SALT_TYPES['kirkland-fine']).label}; NEVER prescribe unadjusted kosher-salt tablespoon volumes), Spices/Aromatics: ${(state.spices || []).join(', ') || 'None'}, Oils/Butters: ${(state.fats || []).join(', ') || 'None'}, Custom Seasoning: ${state.customSeasoning || 'None'}, Crust Enhancers: ${state.enhancers.join(', ') || 'None'}
+- Maillard Priority: Optimize explicitly for deep Maillard crust formation (bone-dry surface, high-heat 500-550°F initial sear or reverse-sear crust blast, extended sear time if needed, uncovered resting to prevent crust steaming).
 - Appliance: ${state.appliance} (${state.appliance === 'Gas Grill' ? state.grillZone : state.appliance === 'Breville Joule' ? state.brevilleMode : state.appliance === 'Sous Vide' ? 'Sear: ' + state.sousVideSear : 'Convection'})
 - Probe Mode: ${state.useProbe ? 'CHEF iQ Wireless Probe' : 'No-Probe Mode'}
 - Active Plan Summary: ${state.plan?.summary || 'None generated yet'}
@@ -1705,11 +2202,14 @@ async function sendChefChat() {
   const attached = [...pendingChatMedia];
   const mediaLabels = attached.map(a => a.label);
 
-  // Build multi-turn history (last 8 text turns + current multimodal turn)
-  const historyContents = state.chefChat.slice(-8).map(m => ({
-    role: m.role === 'user' ? 'user' : 'model',
-    parts: [{ text: m.text }]
-  }));
+  // Build multi-turn history (last 8 valid text turns, excluding prior Error: turns)
+  const historyContents = state.chefChat
+    .filter(m => !(m.role === 'model' && typeof m.text === 'string' && m.text.startsWith('Error:')))
+    .slice(-8)
+    .map(m => ({
+      role: m.role === 'user' ? 'user' : 'model',
+      parts: [{ text: m.text }]
+    }));
 
   const currentParts = [{ text: userText }];
   for (const m of attached) {
