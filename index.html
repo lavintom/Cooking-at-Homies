@@ -1550,7 +1550,7 @@ Cook Specs:
 - Maillard Priority: Optimize explicitly for deep Maillard crust formation (bone-dry surface, high-heat 500-550°F initial sear or reverse-sear crust blast, extended sear time if needed, uncovered resting to prevent crust steaming).
 ${cur && cur.isGround ? `- Ground/Burger Add-ins: ${state.burgerAddins.join(', ')}` : ''}
 - Appliance: ${state.appliance} (${state.appliance === 'Gas Grill' ? state.grillZone : state.appliance === 'Breville Joule' ? state.brevilleMode : state.appliance === 'Sous Vide' ? 'Sear via ' + state.sousVideSear : 'Convection'})
-- Monitoring: ${state.useProbe ? 'CHEF iQ Wireless Probe (' + (state.appliance === 'Gas Grill' ? 'Bluetooth-Only Grill, 2-4m check cadence' : 'Wi-Fi Hub Indoor') + ')' : 'NO PROBE — rely on exact timing, flip cadence, and visual/tactile cues'}
+- Monitoring: ${state.useProbe ? 'CHEF iQ Wireless Probe (' + (state.appliance === 'Gas Grill' ? 'Bluetooth-Only Grill, predictive >=4m check cadence' : 'Wi-Fi Hub Indoor') + ')' : 'NO PROBE — rely on exact timing, flip cadence, and visual/tactile cues'}
 - Photos attached: ${state.photos.length}. If photos are attached, evaluate actual thickness, marbling, and shape to refine time/temp.
 Provide 4 to 6 crisp, actionable steps with realistic integer minutes for timers.`;
 
@@ -1706,18 +1706,50 @@ function renderLiveTimerBar() {
 function getDefaultCheckpointMinutes(internalTemp = null) {
   const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
   const dist = (typeof internalTemp === 'number' && !isNaN(internalTemp)) ? (pullT - internalTemp) : 999;
-  if (dist <= 10) return 2;
-  if (state.appliance === 'Gas Grill') return dist <= 20 ? 2 : 3;
-  if (state.appliance === 'Sous Vide') return 15;
-  if (dist <= 18) return 3;
-  if (state.thickness >= 3.0) return 12;
-  if (state.thickness >= 2.0) return 8;
-  return 5;
+  const cutObj = getCurrentCutObj();
+  const cutName = (state.cut || '').toLowerCase();
+  const grams = getWeightGrams();
+  const isLargeRoast = /prime rib|shoulder|leg of lamb|whole spatchcock|turkey breast/.test(cutName) || state.thickness >= 3.0 || grams >= 1360;
+  const isThinFast = !!(cutObj && cutObj.isGround) || state.protein === 'Fish' || state.thickness < 1.25 || /flank|skirt|lamb chops/.test(cutName);
+
+  // 1. Live thermal velocity projection (30% of remaining cook time, floor 4m, cap 25m)
+  if (state.cookLog && state.cookLog.length >= 2 && typeof internalTemp === 'number' && internalTemp < pullT) {
+    const latest = state.cookLog[state.cookLog.length - 1];
+    const base = state.cookLog[Math.max(0, state.cookLog.length - 3)];
+    const dtMin = (latest.ts - base.ts) / 60000;
+    const vel = dtMin > 0.05 ? (latest.internal - base.internal) / dtMin : 0;
+    if (vel > 0.05) {
+      const estMinLeft = (pullT - internalTemp) / vel;
+      const dynamicMin = Math.round(estMinLeft * 0.30);
+      return Math.min(25, Math.max(4, dynamicMin));
+    }
+  }
+
+  // 2. Proximity tightening when approaching pull temp (always >= 4 min)
+  if (dist <= 12) {
+    return (isLargeRoast && state.appliance !== 'Gas Grill') ? 5 : 4;
+  }
+
+  // 3. Cut + geometry + appliance baseline cadence (all >= 4 min)
+  if (state.appliance === 'Sous Vide') {
+    return isLargeRoast ? 30 : (isThinFast ? 15 : 20);
+  }
+  if (state.appliance === 'Gas Grill') {
+    if (isLargeRoast) return 15;
+    if (state.thickness >= 1.75) return 6;
+    if (isThinFast) return 4;
+    return 5;
+  }
+  // Convection Oven / Breville Joule
+  if (isLargeRoast) return (state.thickness >= 4.0 || grams >= 2200) ? 20 : 15;
+  if (state.thickness >= 1.75) return 12;
+  if (isThinFast) return 6;
+  return 10;
 }
 
 function scheduleNextCheckpoint(minutesOverride = null, internalTemp = null) {
   const mins = (typeof minutesOverride === 'number' && !isNaN(minutesOverride) && minutesOverride >= 1)
-    ? Math.min(30, Math.max(1, Math.round(minutesOverride)))
+    ? Math.min(30, Math.max(4, Math.round(minutesOverride)))
     : getDefaultCheckpointMinutes(internalTemp);
   state.checkpointIntervalMin = mins;
   state.nextCheckpointTs = Date.now() + mins * 60000;
@@ -1768,7 +1800,7 @@ function renderCheckpointPrompt() {
     if (dot) dot.style.display = 'block';
   } else {
     bar.className = 'cp-prompt';
-    const countLabel = state.cookLog.length === 0 ? 'Initial reading' : `Next temp check (${state.checkpointIntervalMin || ''}m cadence)`;
+    const countLabel = state.cookLog.length === 0 ? `Initial reading (${state.checkpointIntervalMin || ''}m)` : `Predictive check (${state.checkpointIntervalMin || ''}m cadence)`;
     bar.innerHTML = `<div><div class="vis-key">${countLabel}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">Log both Internal &amp; Ambient &deg;F when prompted.</div></div><div class="cp-prompt-clock" style="color:var(--info);">${formatSec(rem)}</div>`;
     if (dot) dot.style.display = 'none';
   }
@@ -1832,8 +1864,8 @@ function renderLiveStage() {
   const banner = document.getElementById('liveConnBanner');
   banner.className = isGrill ? 'banner banner-ble' : 'banner banner-wifi';
   banner.innerHTML = isGrill
-    ? '<strong>GRILL BLE MODE (Offline-Ready):</strong> Log CHEF iQ readings every 2–4 min. Physics velocity, carryover, and ETA run locally.'
-    : '<strong>INDOOR WI-FI HUB MODE:</strong> Glance at CHEF iQ Dynamic Island and log checkpoints every 10–15 min.';
+    ? '<strong>GRILL BLE MODE (Offline-Ready):</strong> Predictive checkpoint prompts (4–15m by cut). Physics velocity, carryover, and ETA run locally.'
+    : '<strong>INDOOR WI-FI HUB MODE:</strong> Predictive checkpoint prompts (6–20m by cut) alongside CHEF iQ Dynamic Island.';
   const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
   const latest = state.cookLog[state.cookLog.length - 1];
   const alertEl = document.getElementById('pullAlertBanner');
@@ -2041,7 +2073,7 @@ Return ONLY valid JSON with ultra-concise, direct imperative instructions (no fi
   "revisedPullTemp": number,
   "pullTemp": "revised pull temp string (e.g. 124°F)",
   "revisedCookMinutes": number,
-  "nextCheckMinutes": number,
+  "nextCheckMinutes": number (MUST be >= 4; use 4-6 for fast/grill cuts or near pull, 10-20 for roasts/low-and-slow),
   "carryover": "risk tag (e.g. Low +4°F / High +9°F)",
   "uploadPhoto": boolean,
   "photoReason": "max 8 words (e.g. Verify sear crust before pulling / Not needed yet)"

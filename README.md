@@ -1,11 +1,13 @@
-# Chef at Homies (iPhone PWA v13)
+# Chef at Homies (iPhone PWA v14)
 
-## What's New in v13
-- **Automatic Prior-Cook Reset:** Switching to a different protein or cut in Stage 01 automatically clears the prior cook's temperature log, thermal physics chart, AI dynamics, checkpoint schedule, and active method timers.
-- **Individual Checkpoint Deletion:** Every logged temperature entry in Stage 04 (**Thermal Physics**) now includes a one-tap `×` button to remove mistyped readings and immediately recalculate thermal velocity, Pull ETA, and the synced Tab 3 countdown.
-- **Quick Clear Log Button:** Added a **Clear Log** pill directly in the **Thermal Physics** header alongside the **Reset** button.
+## What's New in v14
+- **Predictive Cut-Based Checkpoint Cadence (Minimum > 3 min):**
+  - Enforces a strict **4-minute floor** (never prompts at 2–3 minutes).
+  - Scales baseline check intervals automatically by cut class, weight, thickness, and appliance (e.g., **15–20 min** for Prime Rib / Pork Shoulder / Leg of Lamb / Whole Turkey; **10–12 min** for thick oven steaks/roasts; **4–6 min** for gas grill steaks, burgers, and fish).
+  - Once 2+ checkpoints are logged, dynamically computes the next check at **~30% of projected remaining cook time** (clamped 4–25 min) from live thermal velocity, tightening to 4–5 min as internal temp approaches pull.
+  - AI Dynamics (`nextCheckMinutes`) also enforces the 4-minute minimum floor.
 
 ## Update Steps
 1. Upload all 7 files (`index.html`, `manifest.json`, `sw.js`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `README.md`) to your GitHub repository root, replacing previous files.
 2. Wait ~60 seconds for GitHub Pages to redeploy.
-3. Open your GitHub Pages URL in Safari and pull down to refresh once so the `v13` Service Worker activates.
+3. Open your GitHub Pages URL in Safari and pull down to refresh once so the `v14` Service Worker activates.
