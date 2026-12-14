@@ -113,7 +113,9 @@
     .nav-due-dot { position: absolute; top: 6px; right: 16px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: none; }
     .chart-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
     .log-list { max-height: 180px; overflow-y: auto; margin-top: 8px; }
-    .log-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
+    .log-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; }
+    .log-del { background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); width: 26px; height: 26px; border-radius: 6px; font-size: 15px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .log-del:active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 
     /* Stage 05: Chef Chat */
     .chat-feed { display: flex; flex-direction: column; gap: 10px; min-height: 220px; max-height: 52vh; overflow-y: auto; padding-right: 2px; }
@@ -384,7 +386,10 @@
     </div>
 
     <div class="card">
-      <div class="section-label"><span>Thermal Physics (Offline)</span></div>
+      <div class="section-label">
+        <span>Thermal Physics (Offline)</span>
+        <button id="clearLogBtn" class="pill-btn" style="padding:3px 9px;min-height:26px;font-size:11px;display:none;" onclick="clearCookLog()">Clear Log</button>
+      </div>
       <div class="grid-3" id="liveMetrics" style="margin-bottom:10px;"></div>
       <div class="chart-wrap">
         <svg id="cookChart" viewBox="0 0 340 150" width="100%" height="150"></svg>
@@ -890,10 +895,26 @@ function renderProteinTabs() {
   ).join('');
 }
 
+function resetLiveCookSession(reasonLabel = null) {
+  const hadData = (state.cookLog && state.cookLog.length > 0) || !!state.lastAiDynamics || Object.keys(state.timers || {}).length > 0;
+  state.cookLog = [];
+  state.lastAiDynamics = null;
+  state.timers = {};
+  state.plan = null;
+  clearCheckpointSchedule();
+  const intEl = document.getElementById('liveInternal');
+  const ambEl = document.getElementById('liveAmbient');
+  if (intEl) intEl.value = '';
+  if (ambEl) ambEl.value = '';
+  if (hadData && reasonLabel) toast(`Prior cook log cleared for ${reasonLabel}`);
+}
+
 function selectProtein(p) {
+  const changed = state.protein !== p;
   state.protein = p;
   state.donenessRec = null;
   state.visualAnalysis = null;
+  if (changed) resetLiveCookSession(p);
   const cuts = getAllCuts(p);
   state.cut = cuts[0].name; state.weight = cuts[0].oz; state.weightUnit = 'oz'; state.thickness = cuts[0].thick;
   const dList = getDonenessList();
@@ -911,9 +932,11 @@ function renderCutChips() {
 }
 
 function selectCut(name) {
+  const changed = state.cut !== name;
   state.cut = name;
   state.donenessRec = null;
   state.visualAnalysis = null;
+  if (changed) resetLiveCookSession(name);
   const cur = getCurrentCutObj();
   if (cur) {
     state.weight = cur.oz; state.weightUnit = 'oz'; state.thickness = cur.thick;
@@ -1835,9 +1858,18 @@ function renderLiveStage() {
     <div class="metric"><div class="metric-label">Carryover</div><div class="metric-val">+${estCarry}&deg;F</div><div class="metric-sub">Pull ${pullT}&deg;F</div></div>
     <div class="metric"><div class="metric-label">Pull ETA</div><div class="metric-val">${etaStr}</div><div class="metric-sub">${latest ? latest.internal + '°F now' : 'No data'}</div></div>`;
   renderCookChart(pullT);
-  document.getElementById('logList').innerHTML = [...state.cookLog].reverse().map(item =>
-    `<div class="log-item"><span>${new Date(item.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span><span>INT <strong>${item.internal}&deg;F</strong>${item.ambient ? ` &middot; AMB ${item.ambient}&deg;F` : ''}</span></div>`
-  ).join('');
+  const clrBtn = document.getElementById('clearLogBtn');
+  if (clrBtn) clrBtn.style.display = state.cookLog.length ? 'inline-flex' : 'none';
+  document.getElementById('logList').innerHTML = state.cookLog
+    .map((item, idx) => ({ item, idx }))
+    .reverse()
+    .map(({ item, idx }) =>
+      `<div class="log-item">
+        <span>${new Date(item.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span>
+        <span style="margin-left:auto;">INT <strong>${item.internal}&deg;F</strong>${item.ambient !== null && item.ambient !== undefined ? ` &middot; AMB ${item.ambient}&deg;F` : ''}</span>
+        <button class="log-del" aria-label="Delete checkpoint" onclick="deleteCheckpoint(${idx})">&times;</button>
+      </div>`
+    ).join('');
   renderLiveTimerBar();
   renderCheckpointPrompt();
   renderAutoAiBtn();
@@ -1899,7 +1931,39 @@ function logCheckpoint() {
     evaluateLiveDynamics();
   }
 }
-function clearCookLog() { state.cookLog = []; state.lastAiDynamics = null; clearCheckpointSchedule(); saveState(); renderLiveStage(); }
+function deleteCheckpoint(idx) {
+  if (idx < 0 || idx >= state.cookLog.length) return;
+  state.cookLog.splice(idx, 1);
+  if (state.cookLog.length === 0) {
+    state.lastAiDynamics = null;
+    clearCheckpointSchedule();
+  } else if (state.cookLog.length >= 2) {
+    const pullT = state.plan?.pullTemp || getTargetTemps().pullT;
+    const latest = state.cookLog[state.cookLog.length - 1];
+    const base = state.cookLog[Math.max(0, state.cookLog.length - 3)];
+    const dtMin = (latest.ts - base.ts) / 60000;
+    const vel = dtMin > 0.05 ? (latest.internal - base.internal) / dtMin : 0;
+    if (vel > 0.05 && latest.internal < pullT) {
+      syncMethodTimer(Math.max(1, Math.round((pullT - latest.internal) / vel)), 'Live Log');
+    }
+  }
+  saveState();
+  renderLiveStage();
+  toast('Checkpoint deleted');
+}
+
+function clearCookLog() {
+  state.cookLog = [];
+  state.lastAiDynamics = null;
+  clearCheckpointSchedule();
+  const intEl = document.getElementById('liveInternal');
+  const ambEl = document.getElementById('liveAmbient');
+  if (intEl) intEl.value = '';
+  if (ambEl) ambEl.value = '';
+  saveState();
+  renderLiveStage();
+  toast('Temperature log cleared');
+}
 
 function renderCookChart(pullT) {
   const svg = document.getElementById('cookChart'), W = 340, H = 150, pad = 24;
@@ -2325,7 +2389,7 @@ function renderSavedList() {
     ${r.notes ? `<div style="font-size:12px;margin-top:4px;color:#CFD4DF;">${escapeHtml(r.notes)}</div>` : ''}
     <div class="row" style="margin-top:8px;"><button class="btn btn-secondary btn-sm" onclick="loadSavedRecipe(${r.id})">Load</button><button class="btn btn-ghost btn-sm" onclick="deleteSavedRecipe(${r.id})">Delete</button></div></div>`).join('');
 }
-function loadSavedRecipe(id) { const r = savedRecipes.find(x => x.id === id); if (!r) return; state = { ...state, ...r.data, photos: [] }; saveState(); closeModal('savedModal'); goStage(3); toast('Loaded ' + r.title); }
+function loadSavedRecipe(id) { const r = savedRecipes.find(x => x.id === id); if (!r) return; state = { ...state, ...r.data, photos: [], cookLog: [], lastAiDynamics: null, timers: {} }; clearCheckpointSchedule(); saveState(); closeModal('savedModal'); goStage(3); toast('Loaded ' + r.title); }
 function deleteSavedRecipe(id) { savedRecipes = savedRecipes.filter(x => x.id !== id); localStorage.setItem('mise_saved_recipes', JSON.stringify(savedRecipes)); updateStatusBadges(); renderSavedList(); }
 function exportRecipesJson() {
   const a = document.createElement('a');
