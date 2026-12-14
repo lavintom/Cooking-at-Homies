@@ -100,8 +100,11 @@
     .timer-btn.done { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
     .timer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 7px; }
     .timer-row .timer-btn { margin-top: 0; }
-    .timer-adj { background: var(--bg); border: 1px solid var(--border); color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 6px 8px; border-radius: 7px; cursor: pointer; min-height: 32px; }
+    .timer-adj { background: var(--bg); border: 1px solid var(--border); color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 7px; cursor: pointer; min-height: 32px; }
     .timer-adj:active { background: var(--surface-2); color: var(--text); border-color: var(--border-hi); }
+    .timer-custom-panel { display: none; align-items: center; gap: 6px; margin-top: 6px; background: var(--bg); border: 1px solid var(--border-hi); border-radius: 8px; padding: 6px 8px; }
+    .timer-custom-panel.open { display: flex; }
+    .timer-custom-input { width: 68px !important; min-height: 34px !important; padding: 5px 8px !important; font-family: var(--mono) !important; font-size: 14px !important; text-align: center; }
     .sync-tag { font-family: var(--mono); font-size: 10px; padding: 2px 6px; border-radius: 5px; background: var(--ok-soft); color: var(--ok); text-transform: uppercase; letter-spacing: 0.04em; }
     .live-timer-bar { margin-top: 10px; background: var(--bg); border: 1px solid var(--border-hi); border-radius: 9px; padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
     .live-timer-bar:active { opacity: 0.8; }
@@ -1392,10 +1395,42 @@ function copyPullTemp() {
   toast(`Copied ${pullT}°F for CHEF iQ`);
 }
 
+function estimateCookMinutes(pullT, finalT) {
+  const thick = Math.max(0.5, parseFloat(state.thickness) || 1.5);
+  const lbs = getWeightGrams() / 453.592;
+  const isSV = state.appliance === 'Sous Vide';
+  const isGrill = state.appliance === 'Gas Grill';
+  const isReverseSear = !isSV && (thick >= 1.75 || lbs >= 2.0);
+  const boneFactor = state.boneIn ? 1.15 : 1.0;
+  const weightFactor = lbs >= 2.5 ? (1 + Math.min(0.65, (lbs - 2.0) * 0.14)) : 1.0;
+  const startTemp = 42; // cold-start refrigerator core
+  const tempRiseRatio = Math.max(0.65, (pullT - startTemp) / 85); // normalized to 127°F pull
+
+  if (isSV) {
+    return Math.max(45, Math.round(Math.pow(thick, 1.45) * 42 * boneFactor));
+  }
+  if (isGrill) {
+    if (state.grillZone === 'Indirect Low-and-Slow (250-300°F)' || isReverseSear) {
+      // Indirect ~275-300°F grill chamber
+      return Math.max(15, Math.round(Math.pow(thick, 1.55) * 14.5 * tempRiseRatio * boneFactor * weightFactor));
+    }
+    // Direct sear + brief indirect finish
+    return Math.max(6, Math.round(Math.pow(thick, 1.35) * 7.5 * tempRiseRatio * boneFactor));
+  }
+  // Convection Oven / Breville Joule
+  if (isReverseSear) {
+    // 250°F low-and-slow reverse sear: scales non-linearly with thickness & mass
+    const base = Math.pow(thick, 1.55) * 17.5 * tempRiseRatio * boneFactor * weightFactor;
+    return Math.max(25, Math.round(base));
+  }
+  // 425°F high-heat roast
+  return Math.max(10, Math.round(Math.pow(thick, 1.45) * 10.5 * tempRiseRatio * boneFactor * weightFactor));
+}
+
 function generateOfflinePlan() {
   const { pullT, finalT, carryover, restMin } = getTargetTemps();
   const isGrill = state.appliance === 'Gas Grill', isSV = state.appliance === 'Sous Vide';
-  const estCookMin = isSV ? Math.max(45, Math.round(state.thickness * 45)) : Math.max(6, Math.round(state.thickness * (state.thickness >= 2.5 ? 24 : 9)));
+  const estCookMin = estimateCookMinutes(pullT, finalT);
   const steps = [];
   const fatStr = (state.fats && state.fats.length) ? state.fats[0] : 'high-smoke-point avocado oil';
   if (isSV) {
@@ -1408,10 +1443,12 @@ function generateOfflinePlan() {
     steps.push({ title: state.useProbe ? 'Finish & Flip Until Pull Temp' : 'Finish Over Indirect Heat', body: state.useProbe ? `Insert CHEF iQ probe into center. Cook on indirect zone until ${pullT}°F (est. ${estCookMin} min), basting with butter/herbs in final 2 min.` : `Cook on indirect zone ~${estCookMin} min, flipping every 2–3 min.`, minutes: estCookMin });
     steps.push({ title: 'Rest Uncovered (Protect Crust)', body: `Rest uncovered on a warm board ${restMin} min so internal temp carries over ~${carryover}°F to ${finalT}°F without steaming the crust.`, minutes: restMin });
   } else {
-    const ovenTemp = state.thickness >= 2.0 ? 250 : 425;
+    const lbs = getWeightGrams() / 453.592;
+    const isRev = state.thickness >= 1.75 || lbs >= 2.0;
+    const ovenTemp = isRev ? 250 : 425;
     steps.push({ title: `Preheat ${state.appliance}`, body: `Pat surface bone-dry, coat with ${fatStr}. Preheat to ${ovenTemp}°F (${state.appliance === 'Breville Joule' ? state.brevilleMode : 'Convection'}).`, minutes: 10 });
-    steps.push({ title: state.thickness >= 2.0 ? 'Reverse-Sear Roast Phase' : 'High-Heat Roast Phase', body: state.useProbe ? `Roast on wire rack until CHEF iQ reads ${pullT - (state.thickness >= 2 ? 10 : 0)}°F (est. ${estCookMin} min).` : `Roast ~${estCookMin} min, flipping halfway.`, minutes: estCookMin });
-    if (state.thickness >= 2.0) steps.push({ title: '500–550°F Maillard Crust Blast', body: `Rest 10 min uncovered to dry surface, then blast at 500–525°F Broil/Roast (or 525°F skillet) for 4–6 min (90s/side on skillet) until deeply browned and ${pullT}°F.`, minutes: 5 });
+    steps.push({ title: isRev ? 'Indirect / Reverse-Sear Roast' : 'High-Heat Roast Phase', body: state.useProbe ? `Roast on wire rack until CHEF iQ reads ${pullT - (isRev ? 8 : 0)}°F (est. ${estCookMin} min).` : `Roast ~${estCookMin} min, flipping halfway.`, minutes: estCookMin });
+    if (isRev) steps.push({ title: '500–550°F Maillard Crust Blast', body: `Rest 10 min uncovered to dry surface, then blast at 500–525°F Broil/Roast (or 525°F skillet) for 4–6 min (90s/side on skillet) until deeply browned and ${pullT}°F.`, minutes: 5 });
     steps.push({ title: 'Rest Uncovered & Slice', body: `Rest uncovered ${restMin} min for ${finalT}°F target to preserve crust.`, minutes: restMin });
   }
   state.plan = { source: 'Offline Chef Physics Plan', summary: `${state.protein} ${state.cut} (${state.weight}${state.weightUnit}, ${state.thickness}") via ${state.appliance}. Pull at ${pullT}°F for ${finalT}°F final.`, pullTemp: pullT, finalTemp: finalT, steps };
@@ -1552,6 +1589,7 @@ ${cur && cur.isGround ? `- Ground/Burger Add-ins: ${state.burgerAddins.join(', '
 - Appliance: ${state.appliance} (${state.appliance === 'Gas Grill' ? state.grillZone : state.appliance === 'Breville Joule' ? state.brevilleMode : state.appliance === 'Sous Vide' ? 'Sear via ' + state.sousVideSear : 'Convection'})
 - Monitoring: ${state.useProbe ? 'CHEF iQ Wireless Probe (' + (state.appliance === 'Gas Grill' ? 'Bluetooth-Only Grill, predictive >=4m check cadence' : 'Wi-Fi Hub Indoor') + ')' : 'NO PROBE — rely on exact timing, flip cadence, and visual/tactile cues'}
 - Photos attached: ${state.photos.length}. If photos are attached, evaluate actual thickness, marbling, and shape to refine time/temp.
+- Physics Baseline Cook Duration: ~${estimateCookMinutes(pullT, finalT)} minutes for the primary indirect/roast phase (accounting for cold-start ~42°F core, thickness^1.55 thermal diffusion, ${state.boneIn ? 'bone-in thermal mass' : 'boneless'}, and ${state.weight}${state.weightUnit} total weight). Do NOT underestimate indirect/reverse-sear durations—anchor your primary roast/indirect step timer close to this physics baseline unless photos justify a clear adjustment.
 Provide 4 to 6 crisp, actionable steps with realistic integer minutes for timers.`;
 
     const parts = [{ text: prompt }];
@@ -1596,10 +1634,13 @@ function renderPlanCard() {
       <div class="step-body">${escapeHtml(s.body)}</div>
       ${mins > 0 ? `<div class="timer-row">
         <button id="tbtn_${tid}" class="${btnClass}" onclick="toggleTimer('${tid}', ${mins * 60})">${btnTxt}</button>
-        <button class="timer-adj" onclick="adjustStepTimer(${idx}, -5)">-5m</button>
-        <button class="timer-adj" onclick="adjustStepTimer(${idx}, -1)">-1m</button>
-        <button class="timer-adj" onclick="adjustStepTimer(${idx}, 1)">+1m</button>
-        <button class="timer-adj" onclick="adjustStepTimer(${idx}, 5)">+5m</button>
+        <button class="timer-adj" onclick="toggleCustomTimerPanel(${idx})" aria-label="Adjust timer">&plusmn;m</button>
+      </div>
+      <div id="tpanel_${idx}" class="timer-custom-panel">
+        <input type="number" id="tcustom_${idx}" class="timer-custom-input" inputmode="numeric" min="1" max="180" value="5" />
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted);">min</span>
+        <button class="timer-adj" style="color:var(--ok);border-color:rgba(46,196,134,0.4);" onclick="applyCustomTimerDelta(${idx}, 1)">+ Add</button>
+        <button class="timer-adj" onclick="applyCustomTimerDelta(${idx}, -1)">&minus; Sub</button>
       </div>` : ''}
     </div>`;
   }).join('');
@@ -1638,6 +1679,26 @@ function adjustStepTimer(idx, deltaMin) {
     state.plan.steps[idx].syncSource = 'Manual Adj';
   }
   saveState(); renderPlanCard(); renderLiveTimerBar();
+}
+
+function toggleCustomTimerPanel(idx) {
+  const panel = document.getElementById('tpanel_' + idx);
+  if (!panel) return;
+  const isOpen = panel.classList.contains('open');
+  document.querySelectorAll('.timer-custom-panel.open').forEach(p => p.classList.remove('open'));
+  if (!isOpen) {
+    panel.classList.add('open');
+    const inp = document.getElementById('tcustom_' + idx);
+    if (inp) { inp.focus(); inp.select(); }
+  }
+}
+
+function applyCustomTimerDelta(idx, sign) {
+  const inp = document.getElementById('tcustom_' + idx);
+  const val = parseInt(inp ? inp.value : '5', 10);
+  if (isNaN(val) || val <= 0) { toast('Enter minutes > 0'); return; }
+  adjustStepTimer(idx, sign * val);
+  toast(`${sign > 0 ? '+' : '-'}${val}m applied to step ${idx + 1}`);
 }
 
 function getActiveCookStepIndex() {
