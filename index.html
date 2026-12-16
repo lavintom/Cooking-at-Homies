@@ -899,17 +899,38 @@ function renderProteinTabs() {
 }
 
 function resetLiveCookSession(reasonLabel = null) {
-  const hadData = (state.cookLog && state.cookLog.length > 0) || !!state.lastAiDynamics || Object.keys(state.timers || {}).length > 0;
+  const hadData = (state.cookLog && state.cookLog.length > 0)
+    || !!state.lastAiDynamics
+    || Object.keys(state.timers || {}).length > 0
+    || !!(state.meatDescription && state.meatDescription.trim())
+    || (state.photos && state.photos.length > 0)
+    || (state.chefChat && state.chefChat.length > 0);
+
   state.cookLog = [];
   state.lastAiDynamics = null;
   state.timers = {};
   state.plan = null;
+  state.meatDescription = '';
+  state.visualAnalysis = null;
+  state.donenessRec = null;
+  state.photos = [];
+  state.customSeasoning = '';
+  state.chefChat = [];
+  pendingChatMedia = [];
   clearCheckpointSchedule();
+
   const intEl = document.getElementById('liveInternal');
   const ambEl = document.getElementById('liveAmbient');
+  const descEl = document.getElementById('meatDescInput');
+  const custEl = document.getElementById('customSeasoningInput');
+  const photoStatusEl = document.getElementById('photoAnalysisStatus');
   if (intEl) intEl.value = '';
   if (ambEl) ambEl.value = '';
-  if (hadData && reasonLabel) toast(`Prior cook log cleared for ${reasonLabel}`);
+  if (descEl) descEl.value = '';
+  if (custEl) custEl.value = '';
+  if (photoStatusEl) { photoStatusEl.style.display = 'none'; photoStatusEl.textContent = ''; }
+
+  if (hadData && reasonLabel) toast(`Prior cook cleared for ${reasonLabel}`);
 }
 
 function selectProtein(p) {
