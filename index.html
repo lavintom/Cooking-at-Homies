@@ -213,7 +213,7 @@
         <div>
           <label class="field-label">Weight</label>
           <div class="row">
-            <input type="number" id="weightInput" inputmode="decimal" step="0.5" min="1" value="16" onchange="updateSpecs()" />
+            <input type="number" id="weightInput" inputmode="decimal" step="0.5" min="1" placeholder="Enter wt" oninput="updateSpecs()" onchange="updateSpecs()" />
             <select id="weightUnit" style="width:74px;flex-shrink:0;" onchange="updateSpecs()">
               <option value="oz">oz</option><option value="lb">lb</option>
             </select>
@@ -720,7 +720,7 @@ const PROTEIN_PREP_DEFAULTS = {
 let state = {
   stage: 1, protein: 'Beef', cut: 'Ribeye', grade: 'Choice',
   grassFed: false, wildCaught: false, boneIn: false,
-  weight: 16, weightUnit: 'oz', thickness: 1.5, doneness: 'Medium-Rare',
+  weight: '', weightUnit: 'oz', thickness: 1.5, doneness: 'Medium-Rare',
   brine: 'dry', saltPct: 0.80, enhancers: ['Coarse Black Pepper (Post-Sear on Grill)'], spices: ['Cracked Black Pepper', 'Fresh Garlic', 'Fresh Thyme'], fats: ['Avocado Oil (520°F Sear)', 'Unsalted Butter (Baste)'], customSeasoning: '',
   appliance: 'Gas Grill', grillZone: 'Two-Zone Indirect + High Sear',
   brevilleMode: 'Convection Roast', sousVideSear: 'Cast Iron Skillet',
@@ -765,7 +765,7 @@ function saveState() {
 
 function getAllCuts(protein) { return [...(DEFAULT_CUTS[protein] || []), ...(customCuts[protein] || [])]; }
 function getCurrentCutObj() { const l = getAllCuts(state.protein); return l.find(c => c.name === state.cut) || l[0]; }
-function getWeightGrams() { const w = parseFloat(state.weight) || 16; return state.weightUnit === 'lb' ? w * 453.592 : w * 28.3495; }
+function getWeightGrams() { const w = parseFloat(state.weight); if (isNaN(w) || w <= 0) return 0; return state.weightUnit === 'lb' ? w * 453.592 : w * 28.3495; }
 
 function getDonenessList() {
   const cut = getCurrentCutObj();
@@ -940,7 +940,7 @@ function selectProtein(p) {
   state.visualAnalysis = null;
   if (changed) resetLiveCookSession(p);
   const cuts = getAllCuts(p);
-  state.cut = cuts[0].name; state.weight = cuts[0].oz; state.weightUnit = 'oz'; state.thickness = cuts[0].thick;
+  state.cut = cuts[0].name; state.weight = ''; state.weightUnit = 'oz'; state.thickness = cuts[0].thick;
   const dList = getDonenessList();
   state.doneness = (p === 'Beef' || p === 'Lamb' || p === 'Bison' || p === 'Fish' || p === 'Pork') ? dList[1].id : dList[0].id;
   applyProteinPrepDefault(p, false);
@@ -963,7 +963,7 @@ function selectCut(name) {
   if (changed) resetLiveCookSession(name);
   const cur = getCurrentCutObj();
   if (cur) {
-    state.weight = cur.oz; state.weightUnit = 'oz'; state.thickness = cur.thick;
+    state.weight = ''; state.weightUnit = 'oz'; state.thickness = cur.thick;
     if (cur.isGround) {
       state.doneness = (state.protein === 'Chicken' || state.protein === 'Turkey') ? 'Well Done (USDA Poultry)' : 'Well Done (USDA Red)';
     } else if (name === 'Pork Shoulder') {
@@ -990,7 +990,12 @@ function renderSourcingAndSpecs() {
   document.getElementById('sourcingToggles').innerHTML = toggles.map(t =>
     `<button class="toggle-pill ${state[t.key] ? 'active' : ''}" onclick="toggleBool('${t.key}')">${t.label}</button>`
   ).join('');
-  document.getElementById('weightInput').value = state.weight;
+  const wtEl = document.getElementById('weightInput');
+  const curForPh = getCurrentCutObj();
+  if (wtEl) {
+    wtEl.value = (state.weight === '' || state.weight === null || state.weight === undefined) ? '' : state.weight;
+    wtEl.placeholder = curForPh ? `e.g. ${curForPh.oz}` : 'Enter wt';
+  }
   document.getElementById('weightUnit').value = state.weightUnit;
   document.getElementById('thicknessInput').value = state.thickness;
   const descEl = document.getElementById('meatDescInput');
@@ -1094,7 +1099,8 @@ Specs:
 function toggleBool(key) { state[key] = !state[key]; state.donenessRec = null; saveState(); renderAll(); }
 
 function updateSpecs() {
-  state.weight = parseFloat(document.getElementById('weightInput').value) || 12;
+  const rawWt = document.getElementById('weightInput').value.trim();
+  state.weight = rawWt === '' ? '' : (parseFloat(rawWt) || '');
   state.weightUnit = document.getElementById('weightUnit').value;
   state.thickness = parseFloat(document.getElementById('thicknessInput').value) || 1.25;
   saveState(); renderContextStrip(); updateBrineMath(); renderHandoff();
@@ -1339,7 +1345,11 @@ function updateBrineMath() {
   }
 
   let metricsHtml = '', guidance = '';
-  if (state.brine === 'dry') {
+  if (grams <= 0) {
+    metricsHtml = `<div class="metric"><div class="metric-label">Exact Salt Weight</div><div class="metric-val" style="color:var(--muted);">-- g</div><div class="metric-sub">Enter weight in Tab 01</div></div>
+      <div class="metric"><div class="metric-label">${saltObj.label}</div><div class="metric-val" style="color:var(--muted);">-- tsp</div><div class="metric-sub">Calibrated at ${saltObj.gPerTsp} g/tsp</div></div>`;
+    guidance = `<strong>Weight Required:</strong> Enter your meat's weight in Stage 01 (Specs) to calculate exact ${saltObj.label} measurements.`;
+  } else if (state.brine === 'dry') {
     metricsHtml = `<div class="metric"><div class="metric-label">Exact Salt Weight (Best)</div><div class="metric-val" style="color:var(--ok);">${saltG.toFixed(1)} g</div><div class="metric-sub">${state.saltPct.toFixed(2)}% of ${Math.round(grams)}g</div></div>
       <div class="metric"><div class="metric-label">${saltObj.label}</div><div class="metric-val">${volTsp.toFixed(2)} tsp</div><div class="metric-sub">Calibrated at ${saltObj.gPerTsp} g/tsp</div></div>`;
     const hours = state.protein === 'Fish' ? '30–60 min (uncovered in fridge)' : (state.thickness >= 2.5 ? '24–48 hours on wire rack' : '6–24 hours uncovered on wire rack');
@@ -2520,8 +2530,9 @@ function importRecipesJson(e) {
 
 function renderContextStrip() {
   const { pullT, finalT } = getTargetTemps(), gradeTxt = state.protein === 'Beef' ? ` ${state.grade}` : '';
+  const wtTxt = (state.weight !== '' && state.weight !== null && state.weight !== undefined) ? `${state.weight}${state.weightUnit}` : '-- wt';
   document.getElementById('contextStrip').innerHTML =
-    `<span><strong>${state.protein}${gradeTxt}</strong> &middot; ${state.cut} &middot; ${state.weight}${state.weightUnit} (${state.thickness}")</span><span>PULL <strong>${pullT}&deg;F</strong> &rarr; ${finalT}&deg;F</span>`;
+    `<span><strong>${state.protein}${gradeTxt}</strong> &middot; ${state.cut} &middot; ${wtTxt} (${state.thickness}")</span><span>PULL <strong>${pullT}&deg;F</strong> &rarr; ${finalT}&deg;F</span>`;
 }
 function renderAll() {
   renderContextStrip(); renderProteinTabs(); renderCutChips(); renderSourcingAndSpecs();
