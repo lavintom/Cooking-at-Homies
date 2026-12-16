@@ -273,7 +273,6 @@
       <div id="prepRecNote" class="rec-box" style="margin-top:0;margin-bottom:10px;"></div>
       <div class="segmented" id="brineSeg">
         <button class="seg-btn active" data-brine="dry" onclick="setBrine('dry')">Dry Brine</button>
-        <button class="seg-btn" data-brine="wet" onclick="setBrine('wet')">Wet Brine</button>
         <button class="seg-btn" data-brine="marinade" onclick="setBrine('marinade')">Marinade</button>
         <button class="seg-btn" data-brine="immediate" onclick="setBrine('immediate')">Immediate</button>
       </div>
@@ -750,6 +749,7 @@ function loadStorage() {
     if (state.saltPct > 1.15) state.saltPct = 0.80;
     if (!SALT_TYPES[state.saltType]) state.saltType = 'kirkland-fine';
     if (typeof state.autoAiDynamics !== 'boolean') state.autoAiDynamics = true;
+    if (state.brine === 'wet') state.brine = 'dry';
   } catch (e) {}
 }
 
@@ -1253,7 +1253,7 @@ function applyProteinPrepDefault(protein, showToast = false) {
   if (showToast) { renderBrineStage(); toast(`Loaded chef prep default for ${protein}`); }
 }
 
-function setBrine(mode) { state.brine = mode; saveState(); renderBrineStage(); }
+function setBrine(mode) { state.brine = (mode === 'wet' ? 'dry' : mode); saveState(); renderBrineStage(); }
 function setSaltType(t) { state.saltType = SALT_TYPES[t] ? t : 'kirkland-fine'; saveState(); updateBrineMath(); }
 
 function renderBrineStage() {
@@ -1262,7 +1262,7 @@ function renderBrineStage() {
   if (recEl) recEl.innerHTML = `<strong>${escapeHtml(state.protein)} Prep Default:</strong> ${escapeHtml(def.note)}`;
 
   document.querySelectorAll('#brineSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.brine === state.brine));
-  document.getElementById('drySaltControl').style.display = state.brine === 'wet' ? 'none' : 'block';
+  document.getElementById('drySaltControl').style.display = 'block';
   const stSel = document.getElementById('saltTypeSelect');
   if (stSel) stSel.value = state.saltType || 'kirkland-fine';
   document.getElementById('saltPctRange').value = state.saltPct;
@@ -1323,12 +1323,6 @@ function updateBrineMath() {
       <div class="metric"><div class="metric-label">${saltObj.label}</div><div class="metric-val">${volTsp.toFixed(2)} tsp</div><div class="metric-sub">Calibrated at ${saltObj.gPerTsp} g/tsp</div></div>`;
     const hours = state.protein === 'Fish' ? '30–60 min (uncovered in fridge)' : (state.thickness >= 2.5 ? '24–48 hours on wire rack' : '6–24 hours uncovered on wire rack');
     guidance = `<strong>Dry Brine Protocol:</strong> Weigh <strong>${saltG.toFixed(1)} g</strong> (${volTsp.toFixed(2)} tsp ${saltObj.label}). Distribute lightly and evenly—dense pink salt looks sparser than kosher salt. Rest uncovered on a wire rack in the refrigerator for <strong>${hours}</strong>.`;
-  } else if (state.brine === 'wet') {
-    const waterMl = Math.max(500, Math.round(grams * 1.5)), wetSaltG = waterMl * 0.04;
-    const wetTsp = wetSaltG / saltObj.gPerTsp;
-    metricsHtml = `<div class="metric"><div class="metric-label">Cold Water (4% Brine)</div><div class="metric-val">${waterMl} mL</div><div class="metric-sub">${(waterMl / 236.6).toFixed(1)} cups</div></div>
-      <div class="metric"><div class="metric-label">${saltObj.label}</div><div class="metric-val">${wetSaltG.toFixed(0)} g</div><div class="metric-sub">${wetTsp.toFixed(1)} tsp (${saltObj.gPerTsp} g/tsp)</div></div>`;
-    guidance = `<strong>Wet Brine Protocol:</strong> Dissolve ${wetSaltG.toFixed(0)} g completely in cold water. Submerge ${state.protein === 'Fish' ? '15–30 min' : '1–4 hours'} refrigerated, then pat bone-dry before cooking.`;
   } else if (state.brine === 'marinade') {
     const oilTbsp = Math.max(1, Math.round((grams / 453.6) * 2));
     metricsHtml = `<div class="metric"><div class="metric-label">Salt Base (${saltObj.label})</div><div class="metric-val" style="color:var(--ok);">${saltG.toFixed(1)} g</div><div class="metric-sub">${volTsp.toFixed(2)} tsp (${state.saltPct.toFixed(2)}%)</div></div>
@@ -2482,7 +2476,7 @@ function renderSavedList() {
     ${r.notes ? `<div style="font-size:12px;margin-top:4px;color:#CFD4DF;">${escapeHtml(r.notes)}</div>` : ''}
     <div class="row" style="margin-top:8px;"><button class="btn btn-secondary btn-sm" onclick="loadSavedRecipe(${r.id})">Load</button><button class="btn btn-ghost btn-sm" onclick="deleteSavedRecipe(${r.id})">Delete</button></div></div>`).join('');
 }
-function loadSavedRecipe(id) { const r = savedRecipes.find(x => x.id === id); if (!r) return; state = { ...state, ...r.data, photos: [], cookLog: [], lastAiDynamics: null, timers: {} }; clearCheckpointSchedule(); saveState(); closeModal('savedModal'); goStage(3); toast('Loaded ' + r.title); }
+function loadSavedRecipe(id) { const r = savedRecipes.find(x => x.id === id); if (!r) return; state = { ...state, ...r.data, photos: [], cookLog: [], lastAiDynamics: null, timers: {} }; if (state.brine === 'wet') state.brine = 'dry'; clearCheckpointSchedule(); saveState(); closeModal('savedModal'); goStage(3); toast('Loaded ' + r.title); }
 function deleteSavedRecipe(id) { savedRecipes = savedRecipes.filter(x => x.id !== id); localStorage.setItem('mise_saved_recipes', JSON.stringify(savedRecipes)); updateStatusBadges(); renderSavedList(); }
 function exportRecipesJson() {
   const a = document.createElement('a');
