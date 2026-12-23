@@ -221,7 +221,7 @@
         </div>
         <div>
           <label class="field-label">Thickness (in)</label>
-          <input type="number" id="thicknessInput" inputmode="decimal" step="0.25" min="0.25" max="10" value="1.5" onchange="updateSpecs()" />
+          <input type="number" id="thicknessInput" inputmode="decimal" step="0.25" min="0.25" max="10" placeholder="Enter in" oninput="updateSpecs()" onchange="updateSpecs()" />
         </div>
       </div>
     </div>
@@ -720,7 +720,7 @@ const PROTEIN_PREP_DEFAULTS = {
 let state = {
   stage: 1, protein: 'Beef', cut: 'Ribeye', grade: 'Choice',
   grassFed: false, wildCaught: false, boneIn: false,
-  weight: '', weightUnit: 'oz', thickness: 1.5, doneness: 'Medium-Rare',
+  weight: '', weightUnit: 'oz', thickness: '', doneness: 'Medium-Rare',
   brine: 'dry', saltPct: 0.80, enhancers: ['Coarse Black Pepper (Post-Sear on Grill)'], spices: ['Cracked Black Pepper', 'Fresh Garlic', 'Fresh Thyme'], fats: ['Avocado Oil (520°F Sear)', 'Unsalted Butter (Baste)'], customSeasoning: '',
   appliance: 'Gas Grill', grillZone: 'Two-Zone Indirect + High Sear',
   brevilleMode: 'Convection Roast', sousVideSear: 'Cast Iron Skillet',
@@ -766,6 +766,7 @@ function saveState() {
 function getAllCuts(protein) { return [...(DEFAULT_CUTS[protein] || []), ...(customCuts[protein] || [])]; }
 function getCurrentCutObj() { const l = getAllCuts(state.protein); return l.find(c => c.name === state.cut) || l[0]; }
 function getWeightGrams() { const w = parseFloat(state.weight); if (isNaN(w) || w <= 0) return 0; return state.weightUnit === 'lb' ? w * 453.592 : w * 28.3495; }
+function getThicknessIn() { const t = parseFloat(state.thickness); if (!isNaN(t) && t > 0) return t; const cur = getCurrentCutObj(); return (cur && cur.thick) ? cur.thick : 1.5; }
 
 function getDonenessList() {
   const cut = getCurrentCutObj();
@@ -783,12 +784,12 @@ function getTargetTemps() {
   if (state.protein === 'Bison' && finalT > 135 && !getCurrentCutObj().isGround) finalT = Math.min(finalT, 132);
   let carryover = 6;
   if (state.appliance === 'Sous Vide') carryover = 0;
-  else if (state.thickness >= 3.0) carryover = 10;
-  else if (state.thickness >= 1.5) carryover = 7;
-  else if (state.thickness <= 0.8) carryover = 4;
+  else if (getThicknessIn() >= 3.0) carryover = 10;
+  else if (getThicknessIn() >= 1.5) carryover = 7;
+  else if (getThicknessIn() <= 0.8) carryover = 4;
   if (state.protein === 'Fish') carryover = Math.min(carryover, 4);
   const pullT = Math.max(105, finalT - carryover);
-  const restMin = state.appliance === 'Sous Vide' ? 3 : (state.thickness >= 3 ? 25 : (state.thickness >= 1.5 ? 8 : 5));
+  const restMin = state.appliance === 'Sous Vide' ? 3 : (getThicknessIn() >= 3 ? 25 : (getThicknessIn() >= 1.5 ? 8 : 5));
   return { pullT, finalT, carryover, restMin };
 }
 
@@ -940,7 +941,7 @@ function selectProtein(p) {
   state.visualAnalysis = null;
   if (changed) resetLiveCookSession(p);
   const cuts = getAllCuts(p);
-  state.cut = cuts[0].name; state.weight = ''; state.weightUnit = 'oz'; state.thickness = cuts[0].thick;
+  state.cut = cuts[0].name; state.weight = ''; state.weightUnit = 'oz'; state.thickness = '';
   const dList = getDonenessList();
   state.doneness = (p === 'Beef' || p === 'Lamb' || p === 'Bison' || p === 'Fish' || p === 'Pork') ? dList[1].id : dList[0].id;
   applyProteinPrepDefault(p, false);
@@ -963,7 +964,7 @@ function selectCut(name) {
   if (changed) resetLiveCookSession(name);
   const cur = getCurrentCutObj();
   if (cur) {
-    state.weight = ''; state.weightUnit = 'oz'; state.thickness = cur.thick;
+    state.weight = ''; state.weightUnit = 'oz'; state.thickness = '';
     if (cur.isGround) {
       state.doneness = (state.protein === 'Chicken' || state.protein === 'Turkey') ? 'Well Done (USDA Poultry)' : 'Well Done (USDA Red)';
     } else if (name === 'Pork Shoulder') {
@@ -997,7 +998,11 @@ function renderSourcingAndSpecs() {
     wtEl.placeholder = curForPh ? `e.g. ${curForPh.oz}` : 'Enter wt';
   }
   document.getElementById('weightUnit').value = state.weightUnit;
-  document.getElementById('thicknessInput').value = state.thickness;
+  const thEl = document.getElementById('thicknessInput');
+  if (thEl) {
+    thEl.value = (state.thickness === '' || state.thickness === null || state.thickness === undefined) ? '' : state.thickness;
+    thEl.placeholder = curForPh ? `e.g. ${curForPh.thick}` : 'Enter in';
+  }
   const descEl = document.getElementById('meatDescInput');
   if (descEl && descEl.value !== (state.meatDescription || '')) descEl.value = state.meatDescription || '';
 
@@ -1102,7 +1107,8 @@ function updateSpecs() {
   const rawWt = document.getElementById('weightInput').value.trim();
   state.weight = rawWt === '' ? '' : (parseFloat(rawWt) || '');
   state.weightUnit = document.getElementById('weightUnit').value;
-  state.thickness = parseFloat(document.getElementById('thicknessInput').value) || 1.25;
+  const rawTh = document.getElementById('thicknessInput').value.trim();
+  state.thickness = rawTh === '' ? '' : (parseFloat(rawTh) || '');
   saveState(); renderContextStrip(); updateBrineMath(); renderHandoff();
 }
 
@@ -1352,7 +1358,7 @@ function updateBrineMath() {
   } else if (state.brine === 'dry') {
     metricsHtml = `<div class="metric"><div class="metric-label">Exact Salt Weight (Best)</div><div class="metric-val" style="color:var(--ok);">${saltG.toFixed(1)} g</div><div class="metric-sub">${state.saltPct.toFixed(2)}% of ${Math.round(grams)}g</div></div>
       <div class="metric"><div class="metric-label">${saltObj.label}</div><div class="metric-val">${volTsp.toFixed(2)} tsp</div><div class="metric-sub">Calibrated at ${saltObj.gPerTsp} g/tsp</div></div>`;
-    const hours = state.protein === 'Fish' ? '30–60 min (uncovered in fridge)' : (state.thickness >= 2.5 ? '24–48 hours on wire rack' : '6–24 hours uncovered on wire rack');
+    const hours = state.protein === 'Fish' ? '30–60 min (uncovered in fridge)' : (getThicknessIn() >= 2.5 ? '24–48 hours on wire rack' : '6–24 hours uncovered on wire rack');
     guidance = `<strong>Dry Brine Protocol:</strong> Weigh <strong>${saltG.toFixed(1)} g</strong> (${volTsp.toFixed(2)} tsp ${saltObj.label}). Distribute lightly and evenly—dense pink salt looks sparser than kosher salt. Rest uncovered on a wire rack in the refrigerator for <strong>${hours}</strong>.`;
   } else if (state.brine === 'marinade') {
     const oilTbsp = Math.max(1, Math.round((grams / 453.6) * 2));
@@ -1421,7 +1427,7 @@ function copyPullTemp() {
 }
 
 function estimateCookMinutes(pullT, finalT) {
-  const thick = Math.max(0.5, parseFloat(state.thickness) || 1.5);
+  const thick = Math.max(0.5, getThicknessIn());
   const lbs = getWeightGrams() / 453.592;
   const isSV = state.appliance === 'Sous Vide';
   const isGrill = state.appliance === 'Gas Grill';
@@ -1469,7 +1475,7 @@ function generateOfflinePlan() {
     steps.push({ title: 'Rest Uncovered (Protect Crust)', body: `Rest uncovered on a warm board ${restMin} min so internal temp carries over ~${carryover}°F to ${finalT}°F without steaming the crust.`, minutes: restMin });
   } else {
     const lbs = getWeightGrams() / 453.592;
-    const isRev = state.thickness >= 1.75 || lbs >= 2.0;
+    const isRev = getThicknessIn() >= 1.75 || lbs >= 2.0;
     const ovenTemp = isRev ? 250 : 425;
     steps.push({ title: `Preheat ${state.appliance}`, body: `Pat surface bone-dry, coat with ${fatStr}. Preheat to ${ovenTemp}°F (${state.appliance === 'Breville Joule' ? state.brevilleMode : 'Convection'}).`, minutes: 10 });
     steps.push({ title: isRev ? 'Indirect / Reverse-Sear Roast' : 'High-Heat Roast Phase', body: state.useProbe ? `Roast on wire rack until CHEF iQ reads ${pullT - (isRev ? 8 : 0)}°F (est. ${estCookMin} min).` : `Roast ~${estCookMin} min, flipping halfway.`, minutes: estCookMin });
@@ -1795,8 +1801,8 @@ function getDefaultCheckpointMinutes(internalTemp = null) {
   const cutObj = getCurrentCutObj();
   const cutName = (state.cut || '').toLowerCase();
   const grams = getWeightGrams();
-  const isLargeRoast = /prime rib|shoulder|leg of lamb|whole spatchcock|turkey breast/.test(cutName) || state.thickness >= 3.0 || grams >= 1360;
-  const isThinFast = !!(cutObj && cutObj.isGround) || state.protein === 'Fish' || state.thickness < 1.25 || /flank|skirt|lamb chops/.test(cutName);
+  const isLargeRoast = /prime rib|shoulder|leg of lamb|whole spatchcock|turkey breast/.test(cutName) || getThicknessIn() >= 3.0 || grams >= 1360;
+  const isThinFast = !!(cutObj && cutObj.isGround) || state.protein === 'Fish' || getThicknessIn() < 1.25 || /flank|skirt|lamb chops/.test(cutName);
 
   // 1. Live thermal velocity projection (30% of remaining cook time, floor 4m, cap 25m)
   if (state.cookLog && state.cookLog.length >= 2 && typeof internalTemp === 'number' && internalTemp < pullT) {
@@ -1822,13 +1828,13 @@ function getDefaultCheckpointMinutes(internalTemp = null) {
   }
   if (state.appliance === 'Gas Grill') {
     if (isLargeRoast) return 15;
-    if (state.thickness >= 1.75) return 6;
+    if (getThicknessIn() >= 1.75) return 6;
     if (isThinFast) return 4;
     return 5;
   }
   // Convection Oven / Breville Joule
-  if (isLargeRoast) return (state.thickness >= 4.0 || grams >= 2200) ? 20 : 15;
-  if (state.thickness >= 1.75) return 12;
+  if (isLargeRoast) return (getThicknessIn() >= 4.0 || grams >= 2200) ? 20 : 15;
+  if (getThicknessIn() >= 1.75) return 12;
   if (isThinFast) return 6;
   return 10;
 }
@@ -1970,7 +1976,7 @@ function renderLiveStage() {
       } else if (latest.internal >= pullT) etaStr = 'NOW';
     }
   }
-  const estCarry = velocity !== null ? Math.min(14, Math.max(3, Math.round(velocity * 2.2 + (state.thickness * 2)))) : getTargetTemps().carryover;
+  const estCarry = velocity !== null ? Math.min(14, Math.max(3, Math.round(velocity * 2.2 + (getThicknessIn() * 2)))) : getTargetTemps().carryover;
   document.getElementById('liveMetrics').innerHTML = `
     <div class="metric"><div class="metric-label">Velocity</div><div class="metric-val">${velocity !== null ? velocity.toFixed(1) : '--'}</div><div class="metric-sub">&deg;F / min</div></div>
     <div class="metric"><div class="metric-label">Carryover</div><div class="metric-val">+${estCarry}&deg;F</div><div class="metric-sub">Pull ${pullT}&deg;F</div></div>
@@ -2531,8 +2537,9 @@ function importRecipesJson(e) {
 function renderContextStrip() {
   const { pullT, finalT } = getTargetTemps(), gradeTxt = state.protein === 'Beef' ? ` ${state.grade}` : '';
   const wtTxt = (state.weight !== '' && state.weight !== null && state.weight !== undefined) ? `${state.weight}${state.weightUnit}` : '-- wt';
+  const thTxt = (state.thickness !== '' && state.thickness !== null && state.thickness !== undefined) ? `${state.thickness}"` : '--"';
   document.getElementById('contextStrip').innerHTML =
-    `<span><strong>${state.protein}${gradeTxt}</strong> &middot; ${state.cut} &middot; ${wtTxt} (${state.thickness}")</span><span>PULL <strong>${pullT}&deg;F</strong> &rarr; ${finalT}&deg;F</span>`;
+    `<span><strong>${state.protein}${gradeTxt}</strong> &middot; ${state.cut} &middot; ${wtTxt} (${thTxt})</span><span>PULL <strong>${pullT}&deg;F</strong> &rarr; ${finalT}&deg;F</span>`;
 }
 function renderAll() {
   renderContextStrip(); renderProteinTabs(); renderCutChips(); renderSourcingAndSpecs();

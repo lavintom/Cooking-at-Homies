@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chef-at-homies-ios-v18';
+const CACHE_NAME = 'chef-at-homies-ios-v19';
 const ASSETS = [
   './',
   './index.html',
