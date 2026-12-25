@@ -1511,14 +1511,18 @@ function diagnoseApiError(status, msg) {
   return `HTTP ${status}: ${msg || 'Unknown API error'}`;
 }
 
+let lastUsedModel = '';
+
 async function callGeminiContents(contents, expectJson = false, systemInstructionText = null) {
   const { key, model } = getApiConfig();
   if (!key) {
     openApiModal();
     throw new Error('No API key saved. Tap API in the header to enter your Google AI Studio key.');
   }
-  const cleanModel = model.replace(/^models\//, '');
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
+  const primary = model.replace(/^models\//, '');
+  const fallbackPool = ['gemini-2.5-flash', 'gemini-4-neon', 'gemini-4-hydrogen'];
+  const modelChain = [primary, ...fallbackPool.filter(m => m !== primary)];
+
   const body = {
     contents,
     generationConfig: expectJson ? { responseMimeType: 'application/json', temperature: 0.3 } : { temperature: 0.45 }
@@ -1527,43 +1531,74 @@ async function callGeminiContents(contents, expectJson = false, systemInstructio
     body.systemInstruction = { parts: [{ text: systemInstructionText }] };
   }
   const payload = JSON.stringify(body);
-  const maxAttempts = 3;
   let lastErr = null;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const controller = new AbortController();
-    const timerId = setTimeout(() => controller.abort(), 45000);
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: payload,
-        signal: controller.signal
-      });
-      clearTimeout(timerId);
-      let data = {};
-      try { data = await res.json(); } catch (e) {}
-      if (!res.ok) throw new Error(diagnoseApiError(res.status, data?.error?.message));
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      if (!text) throw new Error('Empty response returned by Gemini API.');
-      return text;
-    } catch (err) {
-      clearTimeout(timerId);
-      lastErr = err;
-      const msg = (err && err.message ? err.message : '').toLowerCase();
-      const isNetworkAbort = err.name === 'AbortError' || msg.includes('load failed') || msg.includes('failed to fetch') || msg.includes('networkerror');
-      if (isNetworkAbort && attempt < maxAttempts) {
-        await new Promise(r => setTimeout(r, 1000 * attempt));
-        continue;
+  for (let mIdx = 0; mIdx < modelChain.length; mIdx++) {
+    const activeModel = modelChain[mIdx];
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(key)}`;
+    const attemptsForModel = mIdx === 0 ? 2 : 1;
+
+    for (let attempt = 1; attempt <= attemptsForModel; attempt++) {
+      const controller = new AbortController();
+      const timerId = setTimeout(() => controller.abort(), 35000);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          signal: controller.signal
+        });
+        clearTimeout(timerId);
+        let data = {};
+        try { data = await res.json(); } catch (e) {}
+
+        if (!res.ok) {
+          const errMsg = data?.error?.message || '';
+          const err = new Error(diagnoseApiError(res.status, errMsg));
+          err.httpStatus = res.status;
+          // Non-retryable auth/key errors should stop immediately
+          if (res.status === 400 || res.status === 401 || res.status === 403) throw err;
+          // 404 (model unavailable), 429 (busy/quota), 500/502/503/504 (overloaded) -> retry or fallback
+          lastErr = err;
+          if ((res.status === 429 || res.status >= 500) && attempt < attemptsForModel) {
+            await new Promise(r => setTimeout(r, 1200 * attempt));
+            continue;
+          }
+          break; // advance to next fallback model
+        }
+
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (!text) {
+          lastErr = new Error('Empty response returned by Gemini API.');
+          break;
+        }
+        lastUsedModel = activeModel;
+        if (mIdx > 0) toast(`Primary model busy — used ${activeModel}`);
+        return text;
+      } catch (err) {
+        clearTimeout(timerId);
+        if (err && (err.httpStatus === 400 || err.httpStatus === 401 || err.httpStatus === 403)) throw err;
+        lastErr = err;
+        const msg = (err && err.message ? err.message : '').toLowerCase();
+        const isNetworkAbort = err.name === 'AbortError' || msg.includes('load failed') || msg.includes('failed to fetch') || msg.includes('networkerror');
+        if (isNetworkAbort && attempt < attemptsForModel) {
+          await new Promise(r => setTimeout(r, 1200 * attempt));
+          continue;
+        }
+        break; // advance to next fallback model
       }
-      if (err.name === 'AbortError') {
-        throw new Error('Request timed out (45s). Keep app in foreground on a stable connection and retry.');
-      }
-      throw err;
     }
   }
-  throw lastErr || new Error('Network request failed.');
+
+  const finalMsg = (lastErr && lastErr.message ? lastErr.message : '').toLowerCase();
+  if (lastErr && lastErr.name === 'AbortError') {
+    throw new Error('Gemini API timed out across all fallback models. Keep app in foreground and retry, or tap Offline Plan.');
+  }
+  if (finalMsg.includes('load failed') || finalMsg.includes('failed to fetch')) {
+    throw new Error('iOS Safari connection dropped (Load failed) across all fallback models. Check Wi-Fi/5G or tap Offline Plan.');
+  }
+  throw lastErr || new Error('Gemini API busy across all fallback models. Tap Offline Plan or retry shortly.');
 }
 
 async function callGemini(parts, expectJson = false) {
@@ -1628,7 +1663,7 @@ Provide 4 to 6 crisp, actionable steps with realistic integer minutes for timers
     const raw = await callGemini(parts, true);
     const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
     state.plan = {
-      source: `Gemini AI (${getApiConfig().model})`,
+      source: `Gemini AI (${lastUsedModel || getApiConfig().model})`,
       summary: parsed.summary || '',
       pullTemp: parsed.pullTemp || pullT,
       finalTemp: parsed.finalTemp || finalT,

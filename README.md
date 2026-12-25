@@ -1,10 +1,13 @@
-# Chef at Homies (iPhone PWA v19)
+# Chef at Homies (iPhone PWA v20)
 
-## What's New in v19
-- **Auto-Clear Thickness on Protein/Cut Change:** Switching proteins or cuts now clears **Thickness (in)** to blank (displaying the cut's typical thickness as a placeholder, e.g., `e.g. 1.5`) alongside **Weight**, rather than auto-filling a hardcoded value.
-- **Safe Empty-Thickness Fallbacks:** Thermal physics, carryover, rest time, dry-brine duration, and checkpoint cadence fall back safely to the selected cut's baseline thickness whenever the Thickness input is left blank.
+## What's New in v20
+- **Resilient AI Engine (Fixes "Busy" & `Load failed`):**
+  - Automatically retries transient HTTP `503` (overloaded/busy), `429` (rate limit), `500`/`502`/`504`, and iOS Safari `Load failed` network drops with exponential backoff.
+  - **Automatic Model Fallback Chain:** If your primary model is busy or fails on iOS Safari, the app automatically fails over through `gemini-2.5-flash` and `gemini-4-neon` (and `gemini-4-hydrogen`) before surfacing an error.
+  - **Live Status Feedback:** Displays which model is being queried or retried on the button so the UI never appears frozen.
+  - **Clean Error Diagnostics:** Translates raw Safari `Load failed` into actionable cause/fix messaging and preserves one-tap fallback to Offline Plan.
 
 ## Update Steps
 1. Upload all 7 files (`index.html`, `manifest.json`, `sw.js`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `README.md`) to your GitHub repository root, replacing previous files.
 2. Wait ~60 seconds for GitHub Pages to redeploy.
-3. Open your GitHub Pages URL in Safari and pull down to refresh once so the `v19` Service Worker activates.
+3. Open your GitHub Pages URL in Safari and pull down to refresh once so the `v20` Service Worker activates.
