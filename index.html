@@ -469,14 +469,32 @@
       <button class="pill-btn" style="padding:3px 9px;min-height:26px;font-size:11px;" onclick="fetchAvailableModels()">Sync Models from Key</button>
     </div>
     <select id="modelSelect" style="margin-bottom:10px;">
-      <option value="gemini-4-hydrogen">gemini-4-hydrogen (Default — Fast Multimodal)</option>
-      <option value="gemini-4-neon">gemini-4-neon (Frontier / Fast)</option>
-      <option value="gemini-4-carbon">gemini-4-carbon (Deep Reasoning)</option>
-      <option value="gemini-2.5-flash">gemini-2.5-flash (Stable Fallback)</option>
+      <option value="gemini-4-helium">gemini-4-helium (Default — Fast Everyday)</option>
+      <option value="gemini-helium">gemini-helium (Unnumbered Alias)</option>
+      <option value="gemini-2.5-flash">gemini-2.5-flash (Low-Cost Fallback)</option>
+      <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-Low-Cost)</option>
     </select>
 
     <label class="field-label">Custom Model ID Override (Optional)</label>
     <input type="text" id="customModelInput" placeholder="Leave blank to use dropdown above" style="margin-bottom:12px;" />
+
+    <div class="divider"></div>
+    <div class="section-label" style="margin-bottom:6px;">
+      <span>Monthly API Spend Cap (Circuit Breaker)</span>
+      <button class="pill-btn" style="padding:3px 9px;min-height:26px;font-size:11px;" onclick="resetMonthlySpend()">Reset Month</button>
+    </div>
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div>
+        <label class="field-label">Hard Cap (USD / mo)</label>
+        <input type="number" id="spendCapInput" inputmode="decimal" step="0.50" min="0.50" value="4.50" />
+      </div>
+      <div class="metric" style="display:flex;flex-direction:column;justify-content:center;">
+        <div class="metric-label">Est. Month Spend</div>
+        <div id="budgetSpentVal" class="metric-val" style="font-size:16px;">$0.0000</div>
+        <div id="budgetCallsSub" class="metric-sub">0 calls</div>
+      </div>
+    </div>
+    <div class="muted-note" style="margin-top:0;margin-bottom:12px;">Blocks outgoing Gemini calls once estimated monthly token cost hits your cap. Default $4.50 stays below a $5 Prepay deposit.</div>
 
     <div class="row">
       <button class="btn btn-primary" onclick="saveApiSettings(true)">Save &amp; Test Key</button>
@@ -818,7 +836,9 @@ function updateStatusBadges() {
   const online = navigator.onLine;
   document.getElementById('netDot').className = 'dot ' + (online ? 'dot-ok' : 'dot-off');
   const hasKey = !!(localStorage.getItem('mise_gemini_key') || '').trim();
-  document.getElementById('apiDot').className = 'dot ' + (hasKey ? 'dot-ok' : 'dot-warn');
+  const bState = getBudgetState();
+  const underCap = bState.spentUsd < bState.capUsd;
+  document.getElementById('apiDot').className = 'dot ' + (hasKey && underCap ? 'dot-ok' : 'dot-warn');
   const nDot = document.getElementById('notifDot');
   if (nDot) {
     if ('Notification' in window && Notification.permission === 'granted') nDot.className = 'dot dot-ok';
@@ -1490,7 +1510,12 @@ function generateOfflinePlan() {
 function getApiConfig() {
   const key = (localStorage.getItem('mise_gemini_key') || '').trim();
   const custom = (localStorage.getItem('mise_gemini_custom_model') || '').trim();
-  const model = custom || localStorage.getItem('mise_gemini_model') || 'gemini-4-hydrogen';
+  let saved = localStorage.getItem('mise_gemini_model') || 'gemini-4-helium';
+  if (saved === 'gemini-4-hydrogen' || saved === 'gemini-4-neon' || saved === 'gemini-4-carbon') {
+    saved = 'gemini-4-helium';
+    localStorage.setItem('mise_gemini_model', saved);
+  }
+  const model = custom || saved;
   return { key, model };
 }
 
@@ -1513,14 +1538,105 @@ function diagnoseApiError(status, msg) {
 
 let lastUsedModel = '';
 
+// Conservative USD per 1M tokens (input / output+thinking)
+const MODEL_RATES_PER_M = {
+  'gemini-2.5-flash': { in: 0.30, out: 2.50 },
+  'gemini-3.5-flash-lite': { in: 0.15, out: 0.60 },
+  'gemini-3.8-flash': { in: 0.50, out: 3.00 },
+  'gemini-4-helium': { in: 1.00, out: 6.00 },
+  'gemini-helium': { in: 1.00, out: 6.00 },
+  'gemini-4-hydrogen': { in: 1.50, out: 8.00 },
+  'gemini-4-neon': { in: 3.00, out: 15.00 },
+  'gemini-4-carbon': { in: 5.00, out: 20.00 }
+};
+
+function getCurrentMonthKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getBudgetState() {
+  const month = getCurrentMonthKey();
+  let b = { month, spentUsd: 0, calls: 0, capUsd: 4.50 };
+  try {
+    const raw = localStorage.getItem('mise_api_budget');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const cap = parseFloat(parsed.capUsd);
+      b.capUsd = (!isNaN(cap) && cap >= 0.5) ? cap : 4.50;
+      if (parsed.month === month) {
+        b.spentUsd = Math.max(0, parseFloat(parsed.spentUsd) || 0);
+        b.calls = Math.max(0, parseInt(parsed.calls, 10) || 0);
+      }
+    }
+  } catch (e) {}
+  return b;
+}
+
+function saveBudgetState(b) {
+  try { localStorage.setItem('mise_api_budget', JSON.stringify(b)); } catch (e) {}
+}
+
+function getModelRates(modelId) {
+  const clean = (modelId || '').replace(/^models\//, '').toLowerCase();
+  for (const k of Object.keys(MODEL_RATES_PER_M)) {
+    if (clean.startsWith(k)) return MODEL_RATES_PER_M[k];
+  }
+  return { in: 2.00, out: 12.00 };
+}
+
+function recordTokenUsage(modelId, usageMetadata) {
+  const b = getBudgetState();
+  const rates = getModelRates(modelId);
+  const inTok = (usageMetadata && Number(usageMetadata.promptTokenCount)) || 1200;
+  const outTok = (usageMetadata && (Number(usageMetadata.candidatesTokenCount || 0) + Number(usageMetadata.thoughtsTokenCount || 0))) || 800;
+  const cost = (inTok / 1e6) * rates.in + (outTok / 1e6) * rates.out;
+  b.spentUsd = +(b.spentUsd + cost).toFixed(6);
+  b.calls += 1;
+  saveBudgetState(b);
+  renderBudgetUI();
+  updateStatusBadges();
+}
+
+function checkBudgetCap() {
+  const b = getBudgetState();
+  if (b.spentUsd >= b.capUsd) {
+    throw new Error(`Monthly spend cap ($${b.capUsd.toFixed(2)}) reached (est. $${b.spentUsd.toFixed(4)} across ${b.calls} calls). Tap API to raise cap, or use Offline Plan.`);
+  }
+}
+
+function renderBudgetUI() {
+  const b = getBudgetState();
+  const capEl = document.getElementById('spendCapInput');
+  const spentEl = document.getElementById('budgetSpentVal');
+  const subEl = document.getElementById('budgetCallsSub');
+  if (capEl && document.activeElement !== capEl) capEl.value = b.capUsd.toFixed(2);
+  if (spentEl) {
+    spentEl.textContent = `$${b.spentUsd.toFixed(4)}`;
+    spentEl.style.color = b.spentUsd >= b.capUsd ? 'var(--accent)' : (b.spentUsd >= b.capUsd * 0.8 ? 'var(--warn)' : 'var(--ok)');
+  }
+  if (subEl) subEl.textContent = `${b.calls} calls (${b.month})`;
+}
+
+function resetMonthlySpend() {
+  const b = getBudgetState();
+  b.spentUsd = 0;
+  b.calls = 0;
+  saveBudgetState(b);
+  renderBudgetUI();
+  updateStatusBadges();
+  toast('Monthly spend counter reset');
+}
+
 async function callGeminiContents(contents, expectJson = false, systemInstructionText = null) {
   const { key, model } = getApiConfig();
   if (!key) {
     openApiModal();
     throw new Error('No API key saved. Tap API in the header to enter your Google AI Studio key.');
   }
+  checkBudgetCap();
   const primary = model.replace(/^models\//, '');
-  const fallbackPool = ['gemini-2.5-flash', 'gemini-4-neon', 'gemini-4-hydrogen'];
+  const fallbackPool = ['gemini-4-helium', 'gemini-helium', 'gemini-2.5-flash'];
   const modelChain = [primary, ...fallbackPool.filter(m => m !== primary)];
 
   const body = {
@@ -1574,6 +1690,7 @@ async function callGeminiContents(contents, expectJson = false, systemInstructio
           break;
         }
         lastUsedModel = activeModel;
+        recordTokenUsage(activeModel, data?.usageMetadata);
         if (mIdx > 0) toast(`Primary model busy — used ${activeModel}`);
         return text;
       } catch (err) {
@@ -1625,7 +1742,9 @@ async function fetchAvailableModels() {
     const prev = sel.value;
     sel.innerHTML = models.map(id => `<option value="${id}">${id}</option>`).join('');
     if (models.includes(prev)) sel.value = prev;
-    else if (models.includes('gemini-4-hydrogen')) sel.value = 'gemini-4-hydrogen';
+    else if (models.includes('gemini-4-helium')) sel.value = 'gemini-4-helium';
+    else if (models.includes('gemini-helium')) sel.value = 'gemini-helium';
+    else if (models.includes('gemini-2.5-flash')) sel.value = 'gemini-2.5-flash';
     statusEl.innerHTML = `<span style="color:var(--ok);">Loaded ${models.length} verified models from your account.</span>`;
   } catch (err) {
     statusEl.innerHTML = `<span style="color:var(--accent);">${err.message}</span>`;
@@ -2481,8 +2600,11 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 
 function openApiModal() {
   document.getElementById('apiKeyInput').value = localStorage.getItem('mise_gemini_key') || '';
-  document.getElementById('modelSelect').value = localStorage.getItem('mise_gemini_model') || 'gemini-4-hydrogen';
+  const activeMod = getApiConfig().model;
+  const selEl = document.getElementById('modelSelect');
+  if ([...selEl.options].some(o => o.value === activeMod)) selEl.value = activeMod;
   document.getElementById('customModelInput').value = localStorage.getItem('mise_gemini_custom_model') || '';
+  renderBudgetUI();
   document.getElementById('apiTestStatus').textContent = '';
   openModal('apiModal');
 }
@@ -2491,6 +2613,11 @@ async function saveApiSettings(testNow) {
   const key = document.getElementById('apiKeyInput').value.trim();
   const model = document.getElementById('modelSelect').value;
   const custom = document.getElementById('customModelInput').value.trim();
+  const capVal = parseFloat(document.getElementById('spendCapInput').value);
+  const b = getBudgetState();
+  b.capUsd = (!isNaN(capVal) && capVal >= 0.5) ? +capVal.toFixed(2) : 4.50;
+  saveBudgetState(b);
+  renderBudgetUI();
   localStorage.setItem('mise_gemini_key', key);
   localStorage.setItem('mise_gemini_model', model);
   localStorage.setItem('mise_gemini_custom_model', custom);
