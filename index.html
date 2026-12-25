@@ -138,7 +138,7 @@
     .quick-q:active { border-color: var(--accent); color: var(--text); }
 
     /* Bottom Navigation (5 tabs) */
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(13, 14, 18, 0.96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--border); padding: 6px 6px calc(6px + var(--safe-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; background: rgba(13, 14, 18, 0.96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + var(--safe-bottom)); display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
     .nav-btn { background: transparent; border: none; color: var(--muted); padding: 7px 2px; border-radius: 9px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; }
     .nav-btn .num { font-family: var(--mono); font-size: 10px; font-weight: 700; } .nav-btn .lbl { font-size: 11px; font-weight: 600; }
     .nav-btn.active { background: var(--surface-2); color: var(--text); } .nav-btn.active .num { color: var(--accent); }
@@ -171,7 +171,7 @@
       <span id="notifDot" class="dot dot-off"></span>
       Alerts
     </button>
-    <button class="pill-btn" onclick="openSavedModal()">Saved (<span id="savedCount">0</span>)</button>
+    <button class="pill-btn" onclick="goStage(6)">Saved (<span id="savedCount">0</span>)</button>
     <button class="pill-btn" onclick="openApiModal()">
       <span id="apiDot" class="dot dot-warn"></span>
       API
@@ -265,6 +265,26 @@
 
   <!-- STAGE 02: BRINE -->
   <section id="stage-2" class="stage">
+    <div class="card">
+      <div class="section-label">
+        <span>02 / Taste Profile &amp; AI Prep Curator</span>
+        <button id="curatePrepBtn" class="pill-btn" style="padding:4px 10px;min-height:28px;font-size:11px;border-color:var(--ok);color:var(--ok);" onclick="curatePrepWithAi()">AI Curate Prep</button>
+      </div>
+      <label class="field-label">Flavor Direction (Tap 1&ndash;3)</label>
+      <div class="row-wrap" id="tasteStyleToggles" style="margin-bottom:10px;"></div>
+      <label class="field-label">Heat / Spice Level</label>
+      <div class="segmented" id="heatSeg" style="margin-bottom:10px;">
+        <button class="seg-btn active" data-heat="None" onclick="setTasteHeat('None')">None</button>
+        <button class="seg-btn" data-heat="Mild" onclick="setTasteHeat('Mild')">Mild</button>
+        <button class="seg-btn" data-heat="Medium" onclick="setTasteHeat('Medium')">Medium</button>
+        <button class="seg-btn" data-heat="Bold" onclick="setTasteHeat('Bold')">Bold</button>
+      </div>
+      <label class="field-label">Specific Cravings, Tastes, or Constraints (Optional)</label>
+      <textarea id="tasteNotesInput" rows="2" placeholder="e.g. Heavy garlic &amp; herb, bright lemon finish, smoky crust, no sugar, no pork..." style="min-height:50px;" oninput="updateTasteNotes()"></textarea>
+      <div id="prepAiRationale" class="rec-box" style="display:none;"></div>
+      <div id="prepAiErrBox" class="muted-note" style="color:var(--accent);display:none;"></div>
+    </div>
+
     <div class="card">
       <div class="section-label">
         <span>02 / Preparation Method</span>
@@ -443,6 +463,27 @@
       <div id="chatStatusNote" class="muted-note"></div>
     </div>
   </section>
+
+  <!-- STAGE 06: SAVED RECIPES TAB -->
+  <section id="stage-6" class="stage">
+    <div class="card">
+      <div class="section-label">
+        <span>06 / Saved Recipes Library</span>
+        <button class="pill-btn" style="padding:4px 10px;min-height:28px;font-size:11px;border-color:var(--accent);color:var(--accent);" onclick="openSaveModal()">+ Save Current</button>
+      </div>
+      <input type="text" id="savedSearchInput" placeholder="Search saved recipes, cuts, or notes..." style="margin-bottom:10px;" oninput="renderSavedTab()" />
+      <div class="row" style="margin-bottom:10px;">
+        <select id="savedTabFilter" onchange="renderSavedTab()">
+          <option value="ALL">All Proteins</option>
+          <option value="Beef">Beef</option><option value="Fish">Fish</option><option value="Chicken">Chicken</option>
+          <option value="Pork">Pork</option><option value="Lamb">Lamb</option><option value="Turkey">Turkey</option><option value="Bison">Bison</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="exportRecipesJson()">Export</button>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importJsonInput').click()">Import</button>
+      </div>
+      <div id="savedTabList"></div>
+    </div>
+  </section>
 </main>
 
 <nav class="bottom-nav">
@@ -451,6 +492,7 @@
   <button class="nav-btn" data-stage="3" onclick="goStage(3)"><span class="num">03</span><span class="lbl">Method</span></button>
   <button class="nav-btn" data-stage="4" onclick="goStage(4)"><span id="liveDueDot" class="nav-due-dot"></span><span class="num">04</span><span class="lbl">Live</span></button>
   <button class="nav-btn" data-stage="5" onclick="goStage(5)"><span class="num">05</span><span class="lbl">Chef</span></button>
+  <button class="nav-btn" data-stage="6" onclick="goStage(6)"><span class="num">06</span><span class="lbl">Saved</span></button>
 </nav>
 
 <!-- API SETTINGS MODAL -->
@@ -676,6 +718,11 @@ const FAT_OPTIONS = [
   'Extra Virgin Olive Oil', 'Beef Tallow / Duck Fat'
 ];
 
+const TASTE_STYLE_OPTIONS = [
+  'Classic Steakhouse', 'Mediterranean / Herb', 'Garlic-Butter Forward',
+  'Bright Citrus & Pepper', 'Smoky / Charred', 'Savory Umami', 'Clean & Minimal'
+];
+
 const SALT_TYPES = {
   'kirkland-fine': { label: 'Kirkland Pink (Fine)', gPerTsp: 5.8 },
   'kirkland-coarse': { label: 'Kirkland Pink (Coarse)', gPerTsp: 5.2 },
@@ -740,6 +787,7 @@ let state = {
   grassFed: false, wildCaught: false, boneIn: false,
   weight: '', weightUnit: 'oz', thickness: '', doneness: 'Medium-Rare',
   brine: 'dry', saltPct: 0.80, enhancers: ['Coarse Black Pepper (Post-Sear on Grill)'], spices: ['Cracked Black Pepper', 'Fresh Garlic', 'Fresh Thyme'], fats: ['Avocado Oil (520°F Sear)', 'Unsalted Butter (Baste)'], customSeasoning: '',
+  tasteStyles: ['Classic Steakhouse'], tasteHeat: 'Mild', tasteNotes: '', prepAiRationale: null,
   appliance: 'Gas Grill', grillZone: 'Two-Zone Indirect + High Sear',
   brevilleMode: 'Convection Roast', sousVideSear: 'Cast Iron Skillet',
   useProbe: true, burgerPreset: 'lemon-dill-turkey',
@@ -768,6 +816,9 @@ function loadStorage() {
     if (!SALT_TYPES[state.saltType]) state.saltType = 'kirkland-fine';
     if (typeof state.autoAiDynamics !== 'boolean') state.autoAiDynamics = true;
     if (state.brine === 'wet') state.brine = 'dry';
+    if (!Array.isArray(state.tasteStyles)) state.tasteStyles = ['Classic Steakhouse'];
+    if (!state.tasteHeat) state.tasteHeat = 'Mild';
+    if (typeof state.tasteNotes !== 'string') state.tasteNotes = '';
   } catch (e) {}
 }
 
@@ -850,6 +901,7 @@ function updateStatusBadges() {
   document.getElementById('chatSendBtn').disabled = !online;
   const recBtn = document.getElementById('recDonenessBtn'); if (recBtn) recBtn.disabled = !online;
   const anaBtn = document.getElementById('analyzePhotoBtn'); if (anaBtn) anaBtn.disabled = !online;
+  const curBtn = document.getElementById('curatePrepBtn'); if (curBtn) curBtn.disabled = !online;
   document.getElementById('savedCount').textContent = savedRecipes.length;
 }
 
@@ -936,6 +988,7 @@ function resetLiveCookSession(reasonLabel = null) {
   state.donenessRec = null;
   state.photos = [];
   state.customSeasoning = '';
+  state.prepAiRationale = null;
   state.chefChat = [];
   pendingChatMedia = [];
   clearCheckpointSchedule();
@@ -1309,7 +1362,109 @@ function applyProteinPrepDefault(protein, showToast = false) {
 function setBrine(mode) { state.brine = (mode === 'wet' ? 'dry' : mode); saveState(); renderBrineStage(); }
 function setSaltType(t) { state.saltType = SALT_TYPES[t] ? t : 'kirkland-fine'; saveState(); updateBrineMath(); }
 
+function toggleTasteStyle(style) {
+  const list = state.tasteStyles || [];
+  if (list.includes(style)) {
+    state.tasteStyles = list.filter(x => x !== style);
+  } else {
+    state.tasteStyles = [...list.slice(-2), style];
+  }
+  saveState(); renderBrineStage();
+}
+
+function setTasteHeat(h) {
+  state.tasteHeat = h;
+  saveState(); renderBrineStage();
+}
+
+function updateTasteNotes() {
+  state.tasteNotes = document.getElementById('tasteNotesInput').value;
+  saveState();
+}
+
+async function curatePrepWithAi() {
+  if (!navigator.onLine) { toast('Offline — requires internet'); return; }
+  const errEl = document.getElementById('prepAiErrBox');
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+  const btn = document.getElementById('curatePrepBtn');
+  btn.disabled = true; btn.textContent = 'Curating...';
+
+  const enhancersList = [
+    'Baking Powder (0.25% Crisp Skin/Crust)',
+    'Pinch Turbinado Sugar (Maillard)',
+    'Coarse Black Pepper (Post-Sear on Grill)',
+    'Uncovered Fridge Pellicle Dry (4–24h)'
+  ];
+
+  try {
+    const prompt = `You are a Michelin-trained chef and food scientist. Consult the user's taste preferences and protein specs to curate the single ideal brining, seasoning, fat, and crust-enhancement protocol.
+Return ONLY valid JSON:
+{
+  "brine": "dry" | "marinade" | "immediate",
+  "saltPct": number (between 0.55 and 0.90),
+  "spices": ["subset of: ${SPICE_OPTIONS.join(' | ')}"],
+  "fats": ["subset of: ${FAT_OPTIONS.join(' | ')}"],
+  "enhancers": ["subset of: ${enhancersList.join(' | ')}"],
+  "customSeasoning": "short comma-separated extra herbs/aromatics/acids tailored to their taste, or empty string",
+  "rationale": "2 concise sentences explaining why this exact brine, salt %, and seasoning profile matches their tastes and optimizes crust/tenderness for this cut"
+}
+
+Protein & Cook Specs:
+- Protein: ${state.protein} — ${state.cut}${state.protein === 'Beef' ? ` (USDA ${state.grade})` : ''}
+- Sourcing: ${state.grassFed ? 'Grass-Fed/Pasture-Raised, ' : ''}${state.wildCaught ? 'Wild-Caught, ' : ''}${state.boneIn ? 'Bone-In' : 'Boneless'}
+- Weight: ${state.weight || 'unspecified'} ${state.weightUnit}, Thickness: ${getThicknessIn()} in
+- Target Doneness: ${state.doneness}
+- Planned Appliance: ${state.appliance}
+- Visual Notes: ${state.meatDescription || 'None'}
+
+User Taste Profile:
+- Flavor Directions: ${(state.tasteStyles || []).join(', ') || 'Balanced / Classic'}
+- Heat / Spice Level: ${state.tasteHeat || 'Mild'}
+- Specific Cravings / Constraints: ${state.tasteNotes || 'None specified'}`;
+
+    const raw = await callGemini([{ text: prompt }], true);
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+    if (['dry', 'marinade', 'immediate'].includes(parsed.brine)) state.brine = parsed.brine;
+    const sp = parseFloat(parsed.saltPct);
+    if (!isNaN(sp)) state.saltPct = Math.min(0.95, Math.max(0.50, Math.round(sp * 20) / 20));
+    if (Array.isArray(parsed.spices)) state.spices = parsed.spices.filter(s => SPICE_OPTIONS.includes(s));
+    if (Array.isArray(parsed.fats)) state.fats = parsed.fats.filter(f => FAT_OPTIONS.includes(f));
+    if (Array.isArray(parsed.enhancers)) state.enhancers = parsed.enhancers.filter(e => enhancersList.includes(e));
+    state.customSeasoning = typeof parsed.customSeasoning === 'string' ? parsed.customSeasoning.trim() : '';
+    state.prepAiRationale = parsed.rationale || 'Curated for your taste profile.';
+    saveState();
+    renderBrineStage();
+    toast('Ideal brine & seasoning curated');
+  } catch (err) {
+    if (errEl) { errEl.style.display = 'block'; errEl.textContent = err.message; }
+    toast('Curator failed — see error');
+  } finally {
+    btn.disabled = !navigator.onLine;
+    btn.textContent = 'AI Curate Prep';
+  }
+}
+
 function renderBrineStage() {
+  const tasteEl = document.getElementById('tasteStyleToggles');
+  if (tasteEl) {
+    tasteEl.innerHTML = TASTE_STYLE_OPTIONS.map(t =>
+      `<button class="toggle-pill ${(state.tasteStyles || []).includes(t) ? 'active' : ''}" onclick="toggleTasteStyle('${t.replace(/'/g, "\'")}')">${t}</button>`
+    ).join('');
+  }
+  document.querySelectorAll('#heatSeg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.heat === (state.tasteHeat || 'Mild')));
+  const tnEl = document.getElementById('tasteNotesInput');
+  if (tnEl && tnEl.value !== (state.tasteNotes || '')) tnEl.value = state.tasteNotes || '';
+  const ratEl = document.getElementById('prepAiRationale');
+  if (ratEl) {
+    if (state.prepAiRationale) {
+      ratEl.style.display = 'block';
+      ratEl.innerHTML = `<strong>AI Taste-Curated Prep (${escapeHtml(lastUsedModel || getApiConfig().model)}):</strong> ${escapeHtml(state.prepAiRationale)}`;
+    } else {
+      ratEl.style.display = 'none';
+    }
+  }
+
   const def = PROTEIN_PREP_DEFAULTS[state.protein] || PROTEIN_PREP_DEFAULTS.Beef;
   const recEl = document.getElementById('prepRecNote');
   if (recEl) recEl.innerHTML = `<strong>${escapeHtml(state.protein)} Prep Default:</strong> ${escapeHtml(def.note)}`;
@@ -1769,6 +1924,7 @@ Cook Specs:
 - Weight: ${state.weight} ${state.weightUnit}, Thickness: ${state.thickness} in
 - Target Doneness: ${state.doneness} (baseline pull ${pullT}°F -> final ${finalT}°F)
 - Prep: ${state.brine} (${state.saltPct}% salt = ${(getWeightGrams() * (state.saltPct / 100)).toFixed(1)}g using ${(SALT_TYPES[state.saltType] || SALT_TYPES['kirkland-fine']).label}; NEVER prescribe unadjusted kosher-salt tablespoon volumes), Spices/Aromatics: ${(state.spices || []).join(', ') || 'None'}, Oils/Butters: ${(state.fats || []).join(', ') || 'None'}, Custom Seasoning: ${state.customSeasoning || 'None'}, Crust Enhancers: ${state.enhancers.join(', ') || 'None'}
+- User Taste Profile: Styles=${(state.tasteStyles || []).join(', ') || 'Classic'}, Heat=${state.tasteHeat || 'Mild'}, Notes=${state.tasteNotes || 'None'}
 - Maillard Priority: Optimize explicitly for deep Maillard crust formation (bone-dry surface, high-heat 500-550°F initial sear or reverse-sear crust blast, extended sear time if needed, uncovered resting to prevent crust steaming).
 ${cur && cur.isGround ? `- Ground/Burger Add-ins: ${state.burgerAddins.join(', ')}` : ''}
 - Appliance: ${state.appliance} (${state.appliance === 'Gas Grill' ? state.grillZone : state.appliance === 'Breville Joule' ? state.brevilleMode : state.appliance === 'Sous Vide' ? 'Sear via ' + state.sousVideSear : 'Convection'})
@@ -2368,6 +2524,7 @@ ACTIVE COOK CONTEXT:
 - Meat Visual Description: ${state.meatDescription || 'None'}
 - Target Doneness: ${state.doneness} (Pull ${state.plan?.pullTemp || pullT}°F -> Final ${state.plan?.finalTemp || finalT}°F)
 - Prep: ${state.brine} (${state.saltPct}% salt = ${(getWeightGrams() * (state.saltPct / 100)).toFixed(1)}g using ${(SALT_TYPES[state.saltType] || SALT_TYPES['kirkland-fine']).label}; NEVER prescribe unadjusted kosher-salt tablespoon volumes), Spices/Aromatics: ${(state.spices || []).join(', ') || 'None'}, Oils/Butters: ${(state.fats || []).join(', ') || 'None'}, Custom Seasoning: ${state.customSeasoning || 'None'}, Crust Enhancers: ${state.enhancers.join(', ') || 'None'}
+- User Taste Profile: Styles=${(state.tasteStyles || []).join(', ') || 'Classic'}, Heat=${state.tasteHeat || 'Mild'}, Notes=${state.tasteNotes || 'None'}
 - Maillard Priority: Optimize explicitly for deep Maillard crust formation (bone-dry surface, high-heat 500-550°F initial sear or reverse-sear crust blast, extended sear time if needed, uncovered resting to prevent crust steaming).
 - Appliance: ${state.appliance} (${state.appliance === 'Gas Grill' ? state.grillZone : state.appliance === 'Breville Joule' ? state.brevilleMode : state.appliance === 'Sous Vide' ? 'Sear: ' + state.sousVideSear : 'Convection'})
 - Probe Mode: ${state.useProbe ? 'CHEF iQ Wireless Probe' : 'No-Probe Mode'}
@@ -2661,7 +2818,7 @@ function confirmSaveRecipe() {
   const title = document.getElementById('saveTitleInput').value.trim() || `${state.protein} ${state.cut}`, notes = document.getElementById('saveNotesInput').value.trim();
   savedRecipes.unshift({ id: Date.now(), title, notes, savedAt: new Date().toLocaleDateString(), protein: state.protein, data: { ...state, photos: [], timers: {}, cookLog: [], chefChat: [] } });
   localStorage.setItem('mise_saved_recipes', JSON.stringify(savedRecipes));
-  updateStatusBadges(); closeModal('saveModal'); toast('Recipe saved');
+  updateStatusBadges(); renderSavedTab(); closeModal('saveModal'); toast('Recipe saved');
 }
 function openSavedModal() { renderSavedList(); openModal('savedModal'); }
 function renderSavedList() {
@@ -2675,8 +2832,42 @@ function renderSavedList() {
     ${r.notes ? `<div style="font-size:12px;margin-top:4px;color:#CFD4DF;">${escapeHtml(r.notes)}</div>` : ''}
     <div class="row" style="margin-top:8px;"><button class="btn btn-secondary btn-sm" onclick="loadSavedRecipe(${r.id})">Load</button><button class="btn btn-ghost btn-sm" onclick="deleteSavedRecipe(${r.id})">Delete</button></div></div>`).join('');
 }
+
+function renderSavedTab() {
+  const filterEl = document.getElementById('savedTabFilter');
+  const searchEl = document.getElementById('savedSearchInput');
+  const el = document.getElementById('savedTabList');
+  if (!el) return;
+  const filter = filterEl ? filterEl.value : 'ALL';
+  const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+  const list = savedRecipes.filter(r => {
+    if (filter !== 'ALL' && r.protein !== filter) return false;
+    if (!q) return true;
+    const hay = `${r.title || ''} ${r.protein || ''} ${r.data?.cut || ''} ${r.notes || ''} ${(r.data?.tasteStyles || []).join(' ')} ${r.data?.tasteNotes || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+  if (!list.length) {
+    el.innerHTML = '<div class="muted-note">No saved recipes match. Generate a plan in Stage 03 or tap "+ Save Current" above.</div>';
+    return;
+  }
+  el.innerHTML = list.map(r => {
+    const wt = r.data?.weight ? `${r.data.weight}${r.data.weightUnit || 'oz'}` : '-- wt';
+    const th = r.data?.thickness ? `${r.data.thickness}"` : '--"';
+    const taste = (r.data?.tasteStyles && r.data.tasteStyles.length) ? ` &middot; ${escapeHtml(r.data.tasteStyles.join(', '))}` : '';
+    const pullTxt = r.data?.plan?.pullTemp ? ` &middot; Pull ${r.data.plan.pullTemp}°F` : '';
+    return `<div class="card" style="background:var(--bg);padding:12px;margin-bottom:8px;">
+      <div style="font-weight:700;font-size:14px;">${escapeHtml(r.title)}</div>
+      <div class="muted-note">${escapeHtml(r.savedAt)} &middot; ${escapeHtml(r.protein)} ${escapeHtml(r.data?.cut || '')} (${wt}, ${th}) &middot; ${escapeHtml(r.data?.appliance || '')}${pullTxt}${taste}</div>
+      ${r.notes ? `<div style="font-size:12px;margin-top:5px;color:#CFD4DF;">${escapeHtml(r.notes)}</div>` : ''}
+      <div class="row" style="margin-top:9px;">
+        <button class="btn btn-secondary btn-sm" onclick="loadSavedRecipe(${r.id})">Load Recipe</button>
+        <button class="btn btn-ghost btn-sm" onclick="deleteSavedRecipe(${r.id})">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
 function loadSavedRecipe(id) { const r = savedRecipes.find(x => x.id === id); if (!r) return; state = { ...state, ...r.data, photos: [], cookLog: [], lastAiDynamics: null, timers: {} }; if (state.brine === 'wet') state.brine = 'dry'; clearCheckpointSchedule(); saveState(); closeModal('savedModal'); goStage(3); toast('Loaded ' + r.title); }
-function deleteSavedRecipe(id) { savedRecipes = savedRecipes.filter(x => x.id !== id); localStorage.setItem('mise_saved_recipes', JSON.stringify(savedRecipes)); updateStatusBadges(); renderSavedList(); }
+function deleteSavedRecipe(id) { savedRecipes = savedRecipes.filter(x => x.id !== id); localStorage.setItem('mise_saved_recipes', JSON.stringify(savedRecipes)); updateStatusBadges(); renderSavedList(); renderSavedTab(); }
 function exportRecipesJson() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ savedRecipes, customCuts }, null, 2)], { type: 'application/json' }));
@@ -2690,7 +2881,7 @@ function importRecipesJson(e) {
       const parsed = JSON.parse(reader.result);
       if (Array.isArray(parsed.savedRecipes)) { savedRecipes = parsed.savedRecipes; localStorage.setItem('mise_saved_recipes', JSON.stringify(savedRecipes)); }
       if (parsed.customCuts) { customCuts = parsed.customCuts; localStorage.setItem('mise_custom_cuts', JSON.stringify(customCuts)); }
-      updateStatusBadges(); renderSavedList(); toast('Backup imported');
+      updateStatusBadges(); renderSavedList(); renderSavedTab(); toast('Backup imported');
     } catch (err) { toast('Invalid JSON file'); }
   };
   reader.readAsText(file); e.target.value = '';
@@ -2705,7 +2896,7 @@ function renderContextStrip() {
 }
 function renderAll() {
   renderContextStrip(); renderProteinTabs(); renderCutChips(); renderSourcingAndSpecs();
-  renderPhotos(); renderBrineStage(); renderMethodStage(); renderLiveStage(); renderChefStage(); updateStatusBadges();
+  renderPhotos(); renderBrineStage(); renderMethodStage(); renderLiveStage(); renderChefStage(); renderSavedTab(); updateStatusBadges();
 }
 loadStorage();
 goStage(state.stage || 1);
